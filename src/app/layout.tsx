@@ -18,6 +18,7 @@ const inter = Inter({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-inter',
+  weight: ['400', '500', '600'],
 });
 
 // SEO metadata
@@ -35,7 +36,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
-      <body className={`${inter.variable} font-sans antialiased bg-mesh`}>
+      <body className={`${inter.variable} font-sans antialiased bg-mesh`} suppressHydrationWarning>
         {/* Global state provider wrapping all pages */}
         <SimulationProvider>
           {children}

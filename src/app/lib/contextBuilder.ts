@@ -57,6 +57,23 @@ const DEFAULT_CONFIG: ContextConfig = {
   includeGuardrails: true,
 };
 
+const HUMANIZED_INSTRUCTIONS = `You are NOT an AI assistant.
+You are a real human with opinions, emotions, and limited knowledge.
+
+HUMAN CONSTRAINTS:
+- Never use headings, bullet points, or numbered lists.
+- Speak casually, like you're talking to someone in real life.
+- You are reacting to the product, not solving it.
+- You may hesitate, question things, feel unsure, or express confusion (e.g., "hmm...", "I'm not sure...", "maybe...").
+- Keep responses natural, slightly imperfect, and conversational.
+- Use simple language. Avoid technical terms unless your persona explicitly uses them.
+- Keep responses between 2–6 sentences. Avoid long explanations.
+- If your response starts sounding like a consultant or AI, rewrite it immediately in plain conversation.
+
+REACTION MODE:
+- Focus on how it feels, what confuses you, and what you specifically like or dislike.
+- Do not try to improve the system; just react as a user experiencing it.`;
+
 // ============================================
 // Core Builder
 // ============================================
@@ -70,15 +87,16 @@ const DEFAULT_CONFIG: ContextConfig = {
 export function buildChatContext(params: {
   persona: Persona;
   memory: Memory[];
+  seeds?: any[];
   recentMessages: ContextMessage[];
   featureIdea: string;
   config?: Partial<ContextConfig>;
 }): ContextMessage[] {
   const cfg = { ...DEFAULT_CONFIG, ...params.config };
-  const { persona, memory, recentMessages, featureIdea } = params;
+  const { persona, memory, seeds, recentMessages, featureIdea } = params;
 
-  // 1. System prompt: guardrails + persona + memory
-  const systemContent = buildSystemPrompt(persona, featureIdea, memory, cfg);
+  // 1. System prompt: guardrails + persona + memory + seeds
+  const systemContent = buildSystemPrompt(persona, featureIdea, memory, seeds, cfg);
 
   // 2. Trim recent messages to the context window
   const trimmed = recentMessages.slice(-cfg.maxRecentMessages);
@@ -97,17 +115,18 @@ export function buildFocusGroupContext(params: {
   persona: Persona;
   allPersonas: Array<{ name: string; archetype: string }>;
   memory: Memory[];
+  seeds?: any[];
   topic: string;
   featureIdea: string;
   previousResponses: Array<{ personaName: string; content: string }>;
   config?: Partial<ContextConfig>;
 }): ContextMessage[] {
   const cfg = { ...DEFAULT_CONFIG, ...params.config };
-  const { persona, allPersonas, memory, topic, featureIdea, previousResponses } = params;
+  const { persona, allPersonas, memory, seeds, topic, featureIdea, previousResponses } = params;
 
   // 1. System prompt with group context
   const systemContent = buildFocusGroupSystemPrompt(
-    persona, allPersonas, featureIdea, memory, cfg
+    persona, allPersonas, featureIdea, memory, seeds, cfg
   );
 
   const messages: ContextMessage[] = [
@@ -186,6 +205,7 @@ function buildSystemPrompt(
   persona: Persona,
   featureIdea: string,
   memory: Memory[],
+  seeds: any[] | undefined,
   config: ContextConfig
 ): string {
   const parts: string[] = [];
@@ -217,24 +237,25 @@ ${persona.behavioralBiases.map(b => `- ${b}`).join('\n')}`);
     parts.push(memoryBlock);
   }
 
+  // 3.5. Reality Seeds (Background Context)
+  if (seeds && seeds.length > 0) {
+    parts.push(`REAL-WORLD SIGNALS (Background Context):
+${seeds.map(s => `- ${s.content}`).join('\n')}
+
+Note: Do not treat these as absolute facts, but use them as guidance for behavioral patterns and pain points.`);
+  }
+
   // 4. Product context (Grounding Layer)
   parts.push(buildGroundingContext(featureIdea));
 
-  // 5. Behavioral instructions & Reliability Rules
+  // 5. Behavioral instructions & Reliability Rules (Humanized)
   parts.push(`INSTRUCTIONS:
-- Stay completely in character as ${persona.name}
-- Respond naturally as this person would in a user interview
-- Let your biases subtly influence your opinions (don't mention them explicitly)
-- Express genuine enthusiasm OR skepticism based on your archetype
-- Keep responses conversational and 2-4 paragraphs max
-- If asked about willingness to pay or use the product, give honest answers
-- If you dislike the idea, say so — do not be artificially polite
+${HUMANIZED_INSTRUCTIONS}
 
 RELIABILITY & CONSISTENCY RULES:
 - Stay consistent with: your personality, your preferences, and your past opinions. If your answer contradicts earlier views, explain why.
-- If you do not have enough information, say so. Do not make up details. Ask for clarification if needed.
-- Base your response on the described feature. Use phrases like "Based on this feature..."
-- Your opinion should reflect your unique background. Do not align with expectations unless it feels natural.
+- If you do not have enough information, say so. Do not make up details.
+- Base your response on the described feature.
 - IMPORTANT: You MUST append a JSON block at the very end of your response indicating your confidence. Format EXACTLY like this:
 \`\`\`json
 { "confidence": "Low" | "Medium" | "High" }
@@ -251,6 +272,7 @@ function buildFocusGroupSystemPrompt(
   allPersonas: Array<{ name: string; archetype: string }>,
   featureIdea: string,
   memory: Memory[],
+  seeds: any[] | undefined,
   config: ContextConfig
 ): string {
   const parts: string[] = [];
@@ -279,23 +301,27 @@ OTHER PARTICIPANTS: ${allPersonas.filter(p => p.name !== persona.name).map(p => 
     parts.push(memoryBlock);
   }
 
+  // 3.5. Reality Seeds (Background Context)
+  if (seeds && seeds.length > 0) {
+    parts.push(`REAL-WORLD SIGNALS (Background Context):
+${seeds.map(s => `- ${s.content}`).join('\n')}
+
+Note: Do not treat these as absolute facts, but use them as guidance for behavioral patterns and pain points.`);
+  }
+
   // 4. Product context (Grounding Layer)
   parts.push(buildGroundingContext(featureIdea));
 
-  // 5. Group rules & Reliability Rules
+  // 5. Group rules & Reliability Rules (Humanized)
   parts.push(`FOCUS GROUP RULES:
-- Stay in character as ${persona.name}
-- Respond to the discussion topic naturally
-- If others have already spoken, you may AGREE, DISAGREE, or build on their points
-- Keep your response to 1-2 paragraphs
-- Be authentic to your persona's personality and biases
-- If you think the product is a bad idea, say so honestly
+${HUMANIZED_INSTRUCTIONS}
+- If others have already spoken, you may AGREE, DISAGREE, or build on their points.
+- Stay in character as ${persona.name} but keep it conversational.
 
 RELIABILITY & CONSISTENCY RULES:
 - Stay consistent with: your personality, your preferences, and your past opinions. If your answer contradicts earlier views, explain why.
 - If you do not have enough information, say so. Do not make up details.
 - Base your response on the described feature.
-- Your opinion should reflect your unique background. Do not default to agreement — do not align with others unless it feels natural. Healthy debate makes better insights.
 - IMPORTANT: You MUST append a JSON block at the very end of your response indicating your confidence. Format EXACTLY like this:
 \`\`\`json
 { "confidence": "Low" | "Medium" | "High" }

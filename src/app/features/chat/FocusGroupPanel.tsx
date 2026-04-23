@@ -12,6 +12,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Persona, ChatMessage } from '../../lib/types';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { PERSONA_COLORS } from '../../lib/constants';
+import { Users, Mic } from 'lucide-react';
 
 interface FocusGroupPanelProps {
   personas: Persona[];
@@ -28,6 +29,7 @@ export function FocusGroupPanel({
 }: FocusGroupPanelProps) {
   const [input, setInput] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Auto-scroll on new messages
   useEffect(() => {
@@ -39,6 +41,8 @@ export function FocusGroupPanel({
     if (!input.trim() || isLoading) return;
     onSubmitTopic(input.trim());
     setInput('');
+    // Explicitly blur the input to prevent focus from staying
+    inputRef.current?.blur();
   };
 
   /** Find persona index for color-coding messages */
@@ -59,7 +63,7 @@ export function FocusGroupPanel({
     <div className="flex flex-col h-full animate-fadeIn">
       {/* Header */}
       <div className="flex items-center gap-3 px-5 py-3 border-b border-white/5 bg-gradient-to-r from-violet-500/10 to-transparent">
-        <span className="text-lg">👥</span>
+        <Users className="w-5 h-5 text-violet-400" />
         <div className="flex-1">
           <h3 className="text-sm font-semibold text-white">Focus Group Discussion</h3>
           <p className="text-[11px] text-white/40">
@@ -73,11 +77,10 @@ export function FocusGroupPanel({
             return (
               <div
                 key={persona.id}
-                className="w-7 h-7 rounded-full flex items-center justify-center text-sm border-2 border-[#0a0a1a]"
-                style={{ background: color.bg }}
+                className="w-7 h-7 rounded-full flex items-center justify-center text-sm border-2 border-[#0a0a0a] overflow-hidden"
                 title={persona.name}
               >
-                {persona.avatar}
+                <img src={`https://i.pravatar.cc/150?u=${persona.id}`} alt="" className="w-full h-full object-cover" />
               </div>
             );
           })}
@@ -85,12 +88,13 @@ export function FocusGroupPanel({
       </div>
 
       {/* Messages area */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4 scrollbar-thin">
+      <div className="flex-1 overflow-y-auto scrollbar-thin">
+        <div className="max-w-[950px] mx-auto w-full px-4 py-8 space-y-6 min-h-full flex flex-col">
         {/* Empty state */}
         {messages.length === 0 && (
           <div className="flex flex-col items-center justify-center h-full text-center px-4">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-500/20 to-pink-500/20 flex items-center justify-center text-3xl mb-4">
-              👥
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-500/20 to-pink-500/20 flex items-center justify-center mb-4">
+              <Users className="w-8 h-8 text-violet-400" />
             </div>
             <h4 className="text-white/70 font-medium mb-1">Start a Focus Group</h4>
             <p className="text-xs text-white/30 mb-4 max-w-md">
@@ -135,12 +139,7 @@ export function FocusGroupPanel({
                 {/* Persona header for assistant messages */}
                 {message.role === 'assistant' && persona && (
                   <div className="flex items-center gap-2 mb-2 pb-1.5 border-b border-white/5">
-                    <div
-                      className="w-6 h-6 rounded-full flex items-center justify-center text-xs"
-                      style={{ background: `${color.bg}40` }}
-                    >
-                      {persona.avatar}
-                    </div>
+                    <img src={`https://i.pravatar.cc/150?u=${persona.id}`} className="w-6 h-6 rounded-full object-cover border" style={{ borderColor: color.bg }} alt="" />
                     <span className="text-xs font-semibold" style={{ color: color.bg }}>
                       {persona.name}
                     </span>
@@ -149,7 +148,8 @@ export function FocusGroupPanel({
                 )}
                 {message.role === 'user' && (
                   <div className="flex items-center gap-1.5 mb-1.5">
-                    <span className="text-[10px] text-white/40 font-medium">🎙️ Moderator</span>
+                    <Mic className="w-3 h-3 text-white/40" />
+                    <span className="text-[10px] text-white/40 font-medium">Moderator</span>
                   </div>
                 )}
                 <p className="whitespace-pre-wrap">{message.content}</p>
@@ -172,11 +172,14 @@ export function FocusGroupPanel({
 
         <div ref={messagesEndRef} />
       </div>
+    </div>
 
       {/* Input */}
-      <div className="px-4 pb-4 pt-2 border-t border-white/5">
+      <div className="border-t border-white/5 bg-[#0a0a0a]">
+        <div className="max-w-[950px] mx-auto w-full px-4 pb-6 pt-4">
         <form onSubmit={handleSubmit} className="flex gap-2">
           <input
+            ref={inputRef}
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -193,6 +196,7 @@ export function FocusGroupPanel({
           </button>
         </form>
       </div>
+    </div>
     </div>
   );
 }

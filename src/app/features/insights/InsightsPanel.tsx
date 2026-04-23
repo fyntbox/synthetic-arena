@@ -18,15 +18,27 @@ import { InsightData, InsightItem } from '../../lib/types';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { SEVERITY_COLORS } from '../../lib/constants';
+import { 
+  BarChart3, 
+  Smile, 
+  AlertCircle, 
+  Sparkles, 
+  Zap, 
+  Lightbulb, 
+  ShieldAlert,
+  RefreshCw,
+  Brain
+} from 'lucide-react';
 
 interface InsightsPanelProps {
   insights: InsightData | null;
   isLoading: boolean;
   onGenerate: () => void;
   hasConversations: boolean;
+  commonMap: any | null;
 }
 
-export function InsightsPanel({ insights, isLoading, onGenerate, hasConversations }: InsightsPanelProps) {
+export function InsightsPanel({ insights, isLoading, onGenerate, hasConversations, commonMap }: InsightsPanelProps) {
   // Loading state
   if (isLoading) {
     return (
@@ -40,8 +52,8 @@ export function InsightsPanel({ insights, isLoading, onGenerate, hasConversation
   if (!insights) {
     return (
       <div className="flex flex-col items-center justify-center h-full text-center px-4 animate-fadeIn">
-        <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-amber-500/20 to-orange-500/20 flex items-center justify-center text-4xl mb-4">
-          📊
+        <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-amber-500/20 to-orange-500/20 flex items-center justify-center mb-4">
+          <BarChart3 className="w-10 h-10 text-amber-500" />
         </div>
         <h3 className="text-lg font-semibold text-white/80 mb-2">No Insights Yet</h3>
         <p className="text-sm text-white/40 max-w-md mb-6">
@@ -63,13 +75,18 @@ export function InsightsPanel({ insights, isLoading, onGenerate, hasConversation
   }
 
   return (
-    <div className="h-full overflow-y-auto px-4 py-5 space-y-5 scrollbar-thin animate-fadeIn">
+    <div className="h-full overflow-y-auto scrollbar-thin animate-fadeIn">
+      <div className="max-w-[950px] mx-auto w-full px-4 py-8 space-y-6">
       {/* Overall Confidence Banner */}
       <GlassCard className="p-4">
         <div className="flex items-center justify-between mb-2">
-          <h3 className="text-sm font-semibold text-white/70">Overall Confidence</h3>
-          <span className="text-xs text-white/30">
-            ⚠️ Directional insights — not factual
+          <div className="flex items-center gap-2">
+            <ShieldAlert className="w-4 h-4 text-white/40" />
+            <h3 className="text-sm font-semibold text-white/70">Overall Confidence</h3>
+          </div>
+          <span className="text-xs text-white/30 flex items-center gap-1.5">
+            <AlertCircle className="w-3 h-3" />
+            Directional insights — not factual
           </span>
         </div>
         <div className="flex items-center gap-4">
@@ -99,8 +116,11 @@ export function InsightsPanel({ insights, isLoading, onGenerate, hasConversation
       </GlassCard>
 
       {/* Sentiment Summary */}
-      <GlassCard className="p-4">
-        <h3 className="text-sm font-semibold text-white/70 mb-3">😊 Sentiment Summary</h3>
+      <GlassCard className="p-6">
+        <div className="flex items-center gap-2 mb-4">
+          <Smile className="w-4 h-4 text-emerald-400" />
+          <h3 className="text-sm font-semibold text-white/70 uppercase tracking-widest">Sentiment Summary</h3>
+        </div>
         {/* Sentiment bar */}
         <div className="flex h-3 rounded-full overflow-hidden mb-3">
           <div
@@ -120,17 +140,17 @@ export function InsightsPanel({ insights, isLoading, onGenerate, hasConversation
           />
         </div>
         {/* Labels */}
-        <div className="flex justify-between text-xs text-white/40 mb-3">
-          <span>😊 Positive {insights.sentimentSummary.positive}%</span>
-          <span>😐 Neutral {insights.sentimentSummary.neutral}%</span>
-          <span>😟 Negative {insights.sentimentSummary.negative}%</span>
+        <div className="flex justify-between text-[10px] uppercase tracking-wider font-bold text-white/30 mb-4">
+          <span className="text-emerald-400/70">Positive {insights.sentimentSummary.positive}%</span>
+          <span>Neutral {insights.sentimentSummary.neutral}%</span>
+          <span className="text-red-400/70">Negative {insights.sentimentSummary.negative}%</span>
         </div>
         {/* Highlights */}
         {insights.sentimentSummary.highlights.length > 0 && (
           <div className="space-y-1.5">
             {insights.sentimentSummary.highlights.map((highlight, i) => (
-              <div key={i} className="flex items-start gap-2 text-xs text-white/50">
-                <span className="text-amber-400 mt-0.5">💡</span>
+              <div key={i} className="flex items-start gap-2 text-xs text-white/50 bg-white/5 p-3 rounded-lg border border-white/5">
+                <Lightbulb className="w-3 h-3 text-amber-400 mt-0.5 shrink-0" />
                 {highlight}
               </div>
             ))}
@@ -139,38 +159,81 @@ export function InsightsPanel({ insights, isLoading, onGenerate, hasConversation
       </GlassCard>
 
       {/* Pain Points */}
-      {insights.painPoints.length > 0 && (
-        <InsightSection
-          title="🔥 Pain Points"
-          items={insights.painPoints}
-        />
+      {(insights.painPoints.length > 0 || commonMap?.pains) && (
+        <div className="space-y-6">
+          <InsightSection
+            title="Critical Pain Points"
+            icon={<Zap className="w-4 h-4 text-pink-400" />}
+            items={insights.painPoints}
+            accentColor="pink"
+          />
+          
+          {commonMap?.pains && (
+            <GlassCard className="p-6 border-indigo-500/20 bg-indigo-500/[0.02]">
+              <div className="flex items-center gap-2 mb-4">
+                <Brain className="w-4 h-4 text-indigo-400" />
+                <h4 className="text-[10px] uppercase tracking-widest text-indigo-400 font-bold">Cross-Agent Research Signal</h4>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-3">
+                  <h5 className="text-[10px] text-white/30 font-bold uppercase tracking-tighter">Common Pains</h5>
+                  <div className="space-y-2">
+                    {commonMap.pains.slice(0, 3).map((pain: string, i: number) => (
+                      <div key={i} className="text-xs text-white/60 flex items-start gap-2">
+                        <span className="w-1 h-1 rounded-full bg-indigo-500 mt-1.5 shrink-0" />
+                        {pain}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  <h5 className="text-[10px] text-white/30 font-bold uppercase tracking-tighter">Validated Needs</h5>
+                  <div className="space-y-2">
+                    {commonMap.gains.slice(0, 3).map((need: string, i: number) => (
+                      <div key={i} className="text-xs text-white/60 flex items-start gap-2">
+                        <span className="w-1 h-1 rounded-full bg-emerald-500 mt-1.5 shrink-0" />
+                        {need}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </GlassCard>
+          )}
+        </div>
       )}
 
       {/* Feature Requests */}
       {insights.featureRequests.length > 0 && (
         <InsightSection
-          title="💡 Feature Requests"
+          title="Proposed Features"
+          icon={<Sparkles className="w-4 h-4 text-emerald-400" />}
           items={insights.featureRequests}
+          accentColor="emerald"
         />
       )}
 
       {/* Key Objections */}
       {insights.keyObjections.length > 0 && (
         <InsightSection
-          title="⚡ Key Objections"
+          title="Key Objections"
+          icon={<ShieldAlert className="w-4 h-4 text-amber-400" />}
           items={insights.keyObjections}
+          accentColor="amber"
         />
       )}
 
       {/* Regenerate button */}
-      <div className="text-center pb-4">
+      <div className="text-center pt-4 pb-12">
         <button
           onClick={onGenerate}
-          className="text-xs text-white/30 hover:text-white/50 transition-colors"
+          className="flex items-center gap-2 mx-auto text-[10px] uppercase tracking-widest font-bold text-white/20 hover:text-white/40 transition-colors"
         >
-          ↻ Regenerate Insights
+          <RefreshCw className="w-3 h-3" />
+          Regenerate Insights
         </button>
       </div>
+    </div>
     </div>
   );
 }
@@ -179,10 +242,13 @@ export function InsightsPanel({ insights, isLoading, onGenerate, hasConversation
  * InsightSection - Reusable section for displaying a list of insight items
  * Shows title, description, confidence bar, severity badge, and source persona
  */
-function InsightSection({ title, items }: { title: string; items: InsightItem[] }) {
+function InsightSection({ title, icon, items, accentColor }: { title: string; icon: React.ReactNode; items: InsightItem[]; accentColor: string }) {
   return (
-    <GlassCard className="p-4">
-      <h3 className="text-sm font-semibold text-white/70 mb-3">{title}</h3>
+    <GlassCard className="p-6">
+      <div className="flex items-center gap-2 mb-6">
+        {icon}
+        <h3 className="text-sm font-semibold text-white/70 uppercase tracking-widest">{title}</h3>
+      </div>
       <div className="space-y-3">
         {items.map((item, i) => {
           const severityStyle = SEVERITY_COLORS[item.severity] || SEVERITY_COLORS.medium;

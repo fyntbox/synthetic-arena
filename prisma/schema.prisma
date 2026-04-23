@@ -57,6 +57,7 @@ model Persona {
   messages      Message[]
   memories      Memory[]
   evaluations   Evaluation[]
+  simulationAgents SimulationAgent[]
 
   interactionsFrom AgentInteraction[] @relation("InteractionFromPersona")
   interactionsTo   AgentInteraction[] @relation("InteractionToPersona")
@@ -114,10 +115,27 @@ model Simulation {
   logs          Log[]
   usages        Usage[]
   evaluations   Evaluation[]
+  simulationAgents SimulationAgent[]
 
   @@index([sessionId], name: "idx_simulations_session_id")
   @@index([status], name: "idx_simulations_status")
   @@map("simulations")
+}
+
+model SimulationAgent {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  simulationId String   @map("simulation_id") @db.Uuid
+  personaId    String   @map("persona_id") @db.Uuid
+  isActive     Boolean  @default(false) @map("is_active")
+  role         String   @default("participant")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  simulation   Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  persona      Persona    @relation(fields: [personaId], references: [id], onDelete: Cascade)
+
+  @@index([simulationId], name: "idx_sim_agents_simulation")
+  @@index([personaId], name: "idx_sim_agents_persona")
+  @@map("simulation_agents")
 }
 
 model Insight {
@@ -235,4 +253,28 @@ model Evaluation {
   @@index([simulationId], name: "idx_evaluations_simulation")
   @@index([personaId], name: "idx_evaluations_persona")
   @@map("evaluations")
+}
+
+model RawData {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  source    String?
+  content   String
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("raw_data")
+}
+
+model RealitySeed {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  content         String
+  tags            Json     @default("{}")
+  domain          String?
+  source          String?
+  qualityScore    Float?   @map("quality_score")
+  confidenceScore Float?   @map("confidence_score")
+  weight          Float    @default(1.0)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("reality_seeds")
 }

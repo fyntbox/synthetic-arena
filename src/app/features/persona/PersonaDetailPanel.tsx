@@ -17,10 +17,27 @@ interface PersonaDetailPanelProps {
   index: number;
   onChat: () => void;
   onClose: () => void;
+  edges?: any[];
+  allPersonas?: Persona[];
 }
 
-export function PersonaDetailPanel({ persona, index, onChat, onClose }: PersonaDetailPanelProps) {
+export function PersonaDetailPanel({ persona, index, onChat, onClose, edges, allPersonas }: PersonaDetailPanelProps) {
   const color = PERSONA_COLORS[index % PERSONA_COLORS.length];
+
+  const relevantEdges = edges?.filter(
+    e => (e.source === persona.id || e.target === persona.id) && e.source !== 'feature-center' && e.target !== 'feature-center'
+  ) || [];
+
+  const relations = relevantEdges.map(e => {
+    const isSource = e.source === persona.id;
+    const otherId = isSource ? e.target : e.source;
+    const otherPersona = allPersonas?.find(p => p.id === otherId);
+    return {
+      type: e.label,
+      with: otherPersona?.name || 'Unknown',
+      direction: isSource ? 'outgoing' : 'incoming'
+    };
+  });
 
   return (
     <div className="animate-slideLeft">
@@ -29,10 +46,10 @@ export function PersonaDetailPanel({ persona, index, onChat, onClose }: PersonaD
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center gap-3">
             <div
-              className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl shadow-lg"
-              style={{ background: `linear-gradient(135deg, ${color.bg}, ${color.bg}aa)` }}
+              className="w-16 h-16 rounded-xl flex items-center justify-center shadow-lg overflow-hidden border-2"
+              style={{ borderColor: color.bg }}
             >
-              {persona.avatar}
+              <img src={`https://i.pravatar.cc/150?u=${persona.id}`} alt={persona.name} className="w-full h-full object-cover" />
             </div>
             <div>
               <h3 className="text-lg font-semibold text-white">{persona.name}</h3>
@@ -108,6 +125,26 @@ export function PersonaDetailPanel({ persona, index, onChat, onClose }: PersonaD
             ))}
           </div>
         </div>
+
+        {/* Relationships */}
+        {relations.length > 0 && (
+          <div className="mb-5">
+            <h4 className="text-xs font-semibold text-white/50 uppercase tracking-wider mb-3">🤝 Network & Relations</h4>
+            <div className="space-y-2">
+              {relations.map((rel, i) => (
+                <div key={i} className="flex items-center gap-3 text-sm bg-white/5 rounded-lg p-2 border border-white/5">
+                  <div className="flex-1">
+                    <span className="text-white/40 text-xs mr-2">{rel.direction === 'outgoing' ? '→' : '←'}</span>
+                    <span className="text-white/80 font-medium capitalize">{rel.type.replace(/-/g, ' ')}</span>
+                  </div>
+                  <div className="text-white/60 text-xs">
+                    {rel.with}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Chat button */}
         <button

@@ -37,6 +37,7 @@ export interface FeatureInput {
 /** A single simulation session containing personas and conversation history */
 export interface Simulation {
   id: string;
+  sessionId?: string; // Links to DB session
   featureInput: FeatureInput;
   personas: Persona[];
   chatHistories: Record<string, ChatMessage[]>; // personaId -> messages
@@ -96,7 +97,10 @@ export interface SentimentSummary {
 // ============================================
 
 /** The current mode of the simulation view */
-export type SimulationMode = 'graph' | 'solo-chat' | 'focus-group' | 'insights';
+export type SimulationMode = 'graph' | 'solo-chat' | 'empathy-mapping' | 'personas' | 'focus-group' | 'insights' | 'agent-selection';
+
+/** The dynamic state of a node in the graph based on relevance */
+export type NodeState = 'inactive' | 'candidate' | 'active' | 'speaking';
 
 /** Application-level state */
 export interface AppState {

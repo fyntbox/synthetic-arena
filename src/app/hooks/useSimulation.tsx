@@ -158,9 +158,23 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       // Server also creates a session + saves personas in DB
       const { personas, sessionId } = await generatePersonas(featureInput);
 
-      // Build the simulation object — use server-provided sessionId
+      // Call API to init simulation
+      const initResponse = await fetch('/api/simulation/init', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ session_id: sessionId }),
+      });
+
+      let simId = sessionId || uuidv4();
+      if (initResponse.ok) {
+        const initData = await initResponse.json();
+        simId = initData.simulation_id;
+      }
+
+      // Build the simulation object
       const simulation: Simulation = {
-        id: sessionId || uuidv4(),
+        id: simId,
+        sessionId: sessionId,
         featureInput,
         personas,
         chatHistories: {},
@@ -171,6 +185,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       };
 
       dispatch({ type: 'SET_SIMULATION', payload: simulation });
+      dispatch({ type: 'SET_MODE', payload: 'graph' });
     } catch (error) {
       dispatch({
         type: 'SET_ERROR',
@@ -264,7 +279,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
         topic,
         state.currentSimulation.featureInput.idea,
         [...state.currentSimulation.focusGroupHistory, topicMessage],
-        state.currentSimulation.id
+        state.currentSimulation.sessionId // pass the original sessionId
       );
       dispatch({ type: 'ADD_FOCUS_GROUP_MESSAGES', payload: newMessages });
       dispatch({ type: 'SET_LOADING', payload: false });

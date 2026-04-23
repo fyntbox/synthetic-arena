@@ -13,6 +13,7 @@ import { Persona, ChatMessage } from '../../lib/types';
 import { GlassCard } from '../../components/ui/GlassCard';
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 import { PERSONA_COLORS } from '../../lib/constants';
+import { ArrowLeft, Circle } from 'lucide-react';
 
 interface ChatPanelProps {
   persona: Persona;
@@ -33,6 +34,7 @@ export function ChatPanel({
 }: ChatPanelProps) {
   const [input, setInput] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const color = PERSONA_COLORS[personaIndex % PERSONA_COLORS.length];
 
   // Auto-scroll to bottom when new messages arrive
@@ -45,16 +47,16 @@ export function ChatPanel({
     if (!input.trim() || isLoading) return;
     onSendMessage(input.trim());
     setInput('');
+    // Explicitly blur the input to prevent focus from staying
+    inputRef.current?.blur();
   };
 
-  /** Suggested interview questions for empty chat state */
+  /** Suggested interview questions dynamically based on persona context */
   const suggestedQuestions = [
-    `What's your first impression of ${persona.name.split(' ')[0]}?`,
-    'What would make you try this product?',
-    'What concerns do you have about this idea?',
-    'How much would you pay for something like this?',
-    'What features are must-haves for you?',
-  ];
+    `How does your experience as a ${persona.archetype} influence your view on this?`,
+    `What's the biggest hurdle you face regarding ${persona.frustrations[0]?.toLowerCase() || 'your daily tasks'}?`,
+    `If this solution could solve one thing for you, what would it be?`,
+  ].slice(0, 3);
 
   return (
     <div className="flex flex-col h-full animate-fadeIn">
@@ -65,37 +67,38 @@ export function ChatPanel({
       >
         <button
           onClick={onBack}
-          className="text-white/40 hover:text-white/70 transition-colors text-sm"
+          className="text-white/40 hover:text-white/70 transition-colors flex items-center justify-center p-1"
           aria-label="Back to graph"
         >
-          ←
+          <ArrowLeft className="w-4 h-4" />
         </button>
         <div
-          className="w-9 h-9 rounded-full flex items-center justify-center text-lg shadow-md"
-          style={{ background: `linear-gradient(135deg, ${color.bg}, ${color.bg}aa)` }}
+          className="w-9 h-9 rounded-full flex items-center justify-center shadow-md overflow-hidden border-2"
+          style={{ borderColor: color.bg }}
         >
-          {persona.avatar}
+          <img src={`https://i.pravatar.cc/150?u=${persona.id}`} alt={persona.name} className="w-full h-full object-cover" />
         </div>
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold text-white">{persona.name}</h3>
           <p className="text-[11px] text-white/40">{persona.archetype} · Tech: {persona.techComfort}/10</p>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <Circle className="w-2 h-2 fill-emerald-400 text-emerald-400 animate-pulse" />
           <span className="text-[10px] text-white/30">Online</span>
         </div>
       </div>
 
       {/* Messages area */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4 scrollbar-thin">
+      <div className="flex-1 overflow-y-auto scrollbar-thin">
+        <div className="max-w-[950px] mx-auto w-full px-4 py-8 space-y-6 min-h-full flex flex-col">
         {/* Empty state with suggested questions */}
         {messages.length === 0 && (
           <div className="flex flex-col items-center justify-center h-full text-center px-4">
             <div
-              className="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl mb-4 shadow-lg"
-              style={{ background: `linear-gradient(135deg, ${color.bg}30, ${color.bg}10)` }}
+              className="w-16 h-16 rounded-2xl flex items-center justify-center shadow-lg overflow-hidden border-2"
+              style={{ borderColor: color.bg }}
             >
-              {persona.avatar}
+              <img src={`https://i.pravatar.cc/150?u=${persona.id}`} alt={persona.name} className="w-full h-full object-cover" />
             </div>
             <h4 className="text-white/70 font-medium mb-1">
               Interview {persona.name}
@@ -137,9 +140,9 @@ export function ChatPanel({
             >
               {/* Persona name for assistant messages */}
               {message.role === 'assistant' && (
-                <div className="flex items-center gap-1.5 mb-1.5">
-                  <span className="text-xs" style={{ color: color.bg }}>{persona.avatar}</span>
-                  <span className="text-xs font-medium" style={{ color: color.bg }}>{persona.name}</span>
+                <div className="flex items-center gap-2 mb-1.5 pb-1 border-b border-white/5">
+                  <img src={`https://i.pravatar.cc/150?u=${persona.id}`} className="w-5 h-5 rounded-full object-cover border" style={{ borderColor: color.bg }} alt="" />
+                  <span className="text-xs font-semibold" style={{ color: color.bg }}>{persona.name}</span>
                 </div>
               )}
               <p className="whitespace-pre-wrap">{message.content}</p>
@@ -155,7 +158,7 @@ export function ChatPanel({
           <div className="flex justify-start">
             <div className="bg-white/5 border border-white/5 rounded-2xl rounded-bl-md px-4 py-3">
               <div className="flex items-center gap-2">
-                <span className="text-xs" style={{ color: color.bg }}>{persona.avatar}</span>
+                <img src={`https://i.pravatar.cc/150?u=${persona.id}`} className="w-5 h-5 rounded-full object-cover border" style={{ borderColor: color.bg }} alt="" />
                 <LoadingSpinner size="sm" />
                 <span className="text-xs text-white/30">typing...</span>
               </div>
@@ -163,13 +166,16 @@ export function ChatPanel({
           </div>
         )}
 
-        <div ref={messagesEndRef} />
+          <div ref={messagesEndRef} />
+        </div>
       </div>
 
       {/* Message input */}
-      <div className="px-4 pb-4 pt-2 border-t border-white/5">
+      <div className="border-t border-white/5 bg-[#0a0a0a]">
+        <div className="max-w-[950px] mx-auto w-full px-4 pb-6 pt-4">
         <form onSubmit={handleSubmit} className="flex gap-2">
           <input
+            ref={inputRef}
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -190,6 +196,7 @@ export function ChatPanel({
           </button>
         </form>
       </div>
+    </div>
     </div>
   );
 }

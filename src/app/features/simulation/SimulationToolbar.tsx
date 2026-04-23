@@ -9,6 +9,17 @@
 
 import React from 'react';
 import { SimulationMode } from '../../lib/types';
+import { 
+  Activity, 
+  MessageSquare, 
+  Users, 
+  UserCircle, 
+  Brain, 
+  BarChart3, 
+  RefreshCw,
+  Sparkles,
+  Search
+} from 'lucide-react';
 
 interface SimulationToolbarProps {
   mode: SimulationMode;
@@ -21,11 +32,13 @@ interface SimulationToolbarProps {
 }
 
 /** Mode configuration with icons and descriptions */
-const MODES: Array<{ id: SimulationMode; icon: string; label: string; description: string }> = [
-  { id: 'graph', icon: '🔮', label: 'Graph', description: 'Explore personas' },
-  { id: 'solo-chat', icon: '💬', label: 'Interview', description: '1:1 chat' },
-  { id: 'focus-group', icon: '👥', label: 'Focus Group', description: 'Group discussion' },
-  { id: 'insights', icon: '📊', label: 'Insights', description: 'Analysis' },
+const MODES: Array<{ id: SimulationMode; icon: React.ReactNode; label: string; description: string }> = [
+  { id: 'graph', icon: <Activity className="w-4 h-4" />, label: 'Network', description: 'Network visualization' },
+  { id: 'solo-chat', icon: <MessageSquare className="w-4 h-4" />, label: 'User Interview', description: '1:1 research' },
+  { id: 'focus-group', icon: <Users className="w-4 h-4" />, label: 'Panel Discussion', description: 'Panel discussion' },
+  { id: 'empathy-mapping', icon: <Brain className="w-4 h-4" />, label: 'Empathy Mapping', description: 'User mental models' },
+  { id: 'personas', icon: <UserCircle className="w-4 h-4" />, label: 'Personas', description: 'Synthetic user profiles' },
+  { id: 'insights', icon: <BarChart3 className="w-4 h-4" />, label: 'Insights', description: 'Final report' },
 ];
 
 export function SimulationToolbar({
@@ -42,7 +55,7 @@ export function SimulationToolbar({
       {/* Left: Feature idea label + reset */}
       <div className="flex items-center gap-3 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-lg">🧠</span>
+          <Brain className="w-5 h-5 text-indigo-400" />
           <div className="min-w-0">
             <h2 className="text-sm font-semibold text-white truncate max-w-[200px] sm:max-w-[300px]">
               {featureIdea}
@@ -52,10 +65,11 @@ export function SimulationToolbar({
         </div>
         <button
           onClick={onReset}
-          className="text-xs text-white/30 hover:text-white/60 transition-colors px-2 py-1 rounded-lg hover:bg-white/5 flex-shrink-0"
+          className="text-xs text-white/40 hover:text-white/70 transition-colors px-2 py-1.5 rounded-lg hover:bg-white/5 flex items-center gap-1.5 flex-shrink-0"
           title="Start new simulation"
         >
-          ↺ New
+          <RefreshCw className="w-3 h-3" />
+          <span>New</span>
         </button>
       </div>
 
@@ -86,9 +100,10 @@ export function SimulationToolbar({
           <button
             onClick={onGenerateInsights}
             disabled={isLoading}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-gradient-to-r from-amber-500/20 to-orange-500/20 text-amber-300 border border-amber-500/20 hover:border-amber-500/40 transition-all disabled:opacity-50"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-gradient-to-r from-amber-500/10 to-orange-500/10 text-amber-300 border border-amber-500/20 hover:border-amber-500/40 transition-all disabled:opacity-50 shadow-lg shadow-amber-500/5"
           >
-            ✨ Generate Insights
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Generate Insights</span>
           </button>
         )}
       </div>

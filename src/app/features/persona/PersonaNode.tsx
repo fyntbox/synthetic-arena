@@ -9,98 +9,68 @@
 
 import React, { memo } from 'react';
 import { Handle, Position } from '@xyflow/react';
-import { Persona } from '../../lib/types';
-import { PERSONA_COLORS } from '../../lib/constants';
+import { NodeState } from '../../lib/types';
 
-interface PersonaNodeProps {
-  data: {
-    persona: Persona;
-    index: number;
-    isSelected: boolean;
-    onClick: (id: string) => void;
-  };
+export const ENTITY_COLORS: Record<string, string> = {
+  persona: '#4F46E5',   // blue
+  expert: '#EF4444',    // red
+  product: '#8B5CF6',   // purple
+  company: '#F97316',   // orange
+  insight: '#10B981',   // green
+  default: '#6B7280'
+};
+
+interface GraphNodeData {
+  id: string;
+  label: string;
+  type: 'persona' | 'expert' | 'product' | 'company' | 'insight' | 'default';
+  state?: NodeState;
+  relevanceScore?: number;
+  isSelected?: boolean;
+  color?: string;
 }
 
-/**
- * Custom node component rendered inside the React Flow graph
- * Each persona appears as a card with their key attributes
- */
+interface PersonaNodeProps {
+  data: GraphNodeData;
+}
+
 function PersonaNodeComponent({ data }: PersonaNodeProps) {
-  const { persona, index, isSelected, onClick } = data;
-  const color = PERSONA_COLORS[index % PERSONA_COLORS.length];
+  const { id, label, type, state = 'candidate', isSelected, color: dataColor } = data;
+  const color = dataColor || ENTITY_COLORS[type] || ENTITY_COLORS.default;
+
+  const isInactive = state === 'inactive';
+  const isSpeaking = state === 'speaking';
+  const isActive = state === 'active' || isSelected;
 
   return (
-    <>
-      {/* Connection handles for edges between personas */}
-      <Handle type="target" position={Position.Left} className="!bg-white/20 !border-0 !w-2 !h-2" />
-      <Handle type="source" position={Position.Right} className="!bg-white/20 !border-0 !w-2 !h-2" />
-
-      <div
-        onClick={() => onClick(persona.id)}
-        className={`
-          group cursor-pointer rounded-2xl border p-4 w-[220px]
-          backdrop-blur-xl transition-all duration-300
-          ${isSelected
-            ? 'border-white/30 bg-white/15 scale-105'
-            : 'border-white/10 bg-white/5 hover:border-white/20 hover:bg-white/10'
-          }
-        `}
+    <div className="flex flex-col items-center justify-center pointer-events-none group relative">
+      <div 
+        className={`flex flex-col items-center justify-center rounded-full bg-black/40 backdrop-blur-md overflow-hidden border-2 transition-all duration-300 group-hover:scale-110 pointer-events-auto cursor-pointer ${isSpeaking ? 'animate-pulse' : ''}`}
         style={{
-          boxShadow: isSelected
-            ? `0 0 40px ${color.glow}, 0 8px 32px rgba(0,0,0,0.4)`
-            : `0 4px 20px rgba(0,0,0,0.3)`,
+          width: 50, 
+          height: 50,
+          borderColor: color,
+          boxShadow: isSelected ? `0 0 20px ${color}80` : `0 0 10px ${color}40`,
+          opacity: isInactive ? 0.3 : 1
         }}
       >
-        {/* Avatar and name section */}
-        <div className="flex items-center gap-3 mb-3">
-          <div
-            className="w-10 h-10 rounded-full flex items-center justify-center text-xl shadow-lg"
-            style={{ background: `linear-gradient(135deg, ${color.bg}, ${color.bg}cc)` }}
-          >
-            {persona.avatar}
-          </div>
-          <div className="min-w-0">
-            <h3 className="text-sm font-semibold text-white truncate">{persona.name}</h3>
-            <p className="text-xs text-white/40">{persona.age}y · {persona.archetype}</p>
-          </div>
+        <img src={`https://i.pravatar.cc/150?u=${id}`} alt="" className="w-full h-full object-cover" />
+
+        {/* Tooltip on hover */}
+        <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/80 px-2 py-1 rounded text-[10px] text-white whitespace-nowrap z-50">
+          {label}
         </div>
 
-        {/* Tech comfort bar */}
-        <div className="mb-3">
-          <div className="flex justify-between text-[10px] text-white/30 mb-1">
-            <span>Tech Comfort</span>
-            <span>{persona.techComfort}/10</span>
-          </div>
-          <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
-            <div
-              className="h-full rounded-full transition-all duration-500"
-              style={{
-                width: `${persona.techComfort * 10}%`,
-                background: `linear-gradient(90deg, ${color.bg}, ${color.bg}88)`,
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Goals preview */}
-        <div className="space-y-1">
-          {persona.goals.slice(0, 2).map((goal, i) => (
-            <div key={i} className="flex items-start gap-1.5">
-              <span className="text-[10px] mt-0.5" style={{ color: color.bg }}>●</span>
-              <span className="text-[11px] text-white/50 leading-tight line-clamp-1">{goal}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* Click hint */}
-        <div className={`
-          mt-3 text-center text-[10px] font-medium transition-all duration-200
-          ${isSelected ? 'text-white/50' : 'text-white/0 group-hover:text-white/30'}
-        `}>
-          Click to chat →
-        </div>
+        {/* Handles for edges - Centered inside the circle so lines point exactly to it */}
+        <Handle type="target" position={Position.Top} style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)', opacity: 0, width: 1, height: 1, border: 0 }} />
+        <Handle type="source" position={Position.Bottom} style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)', opacity: 0, width: 1, height: 1, border: 0 }} />
       </div>
-    </>
+      <div 
+        className="mt-1 text-[10px] text-white/70 font-medium whitespace-nowrap text-center max-w-[80px] truncate"
+      >
+        {label}
+      </div>
+    </div>
   );
 }
 

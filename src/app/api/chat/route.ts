@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { persona, messages, featureIdea, sessionId } = await request.json();
+    const { persona, messages, featureIdea, sessionId, seeds } = await request.json();
 
     if (!persona || !messages || !featureIdea) {
       return NextResponse.json(
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
 
     const latestUserMessage = messages[messages.length - 1];
     if (latestUserMessage?.role === 'user') {
-      const sanitizedContent = sanitizeInput(latestUserMessage.content, 1000);
+      const sanitizedContent = sanitizeInput(latestUserMessage.content, 'user', 1000);
       const moderation = moderateInput(sanitizedContent);
 
       if (moderation.flagged) {
@@ -77,6 +77,7 @@ export async function POST(request: NextRequest) {
     let chatContext = buildChatContext({
       persona,
       memory,
+      seeds,
       recentMessages: messages,
       featureIdea,
     });

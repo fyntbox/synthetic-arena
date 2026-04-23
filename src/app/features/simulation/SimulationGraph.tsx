@@ -16,22 +16,52 @@ import {
   Node,
   Edge,
   BackgroundVariant,
+  useNodesState,
+  useEdgesState,
+  Panel,
+  Handle, 
+  Position
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Persona } from '../../lib/types';
-import { PersonaNode } from '../persona/PersonaNode';
-import { PERSONA_COLORS } from '../../lib/constants';
+import { Persona, NodeState } from '../../lib/types';
+import { PersonaNode, ENTITY_COLORS } from '../persona/PersonaNode';
+import { useSimulation } from '../../hooks/useSimulation';
+import { forceSimulation, forceManyBody, forceLink, forceCenter, forceCollide } from 'd3-force';
 
 interface SimulationGraphProps {
   personas: Persona[];
   selectedPersonaId: string | null;
   onSelectPersona: (personaId: string) => void;
   featureIdea: string;
+  onGraphReady?: (edges: Edge[]) => void;
 }
+
+const FeatureNodeComponent = React.memo(({ data }: any) => {
+  return (
+    <div className="flex flex-col items-center justify-center relative">
+      <div
+        className="flex items-center justify-center rounded-full backdrop-blur-md relative"
+        style={{
+          width: 80, height: 80,
+          background: 'rgba(255,255,255,0.05)',
+          border: `2px solid ${ENTITY_COLORS.product}`,
+          boxShadow: `0 0 30px ${ENTITY_COLORS.product}50`
+        }}
+      >
+        <div className="text-4xl animate-pulse">🧠</div>
+        <div className="absolute top-full mt-4 text-[10px] font-medium text-white/80 w-[140px] text-center truncate left-1/2 -translate-x-1/2">
+        </div>
+        <Handle type="source" position={Position.Top} style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)', opacity: 0, width: 1, height: 1, border: 0 }} />
+        <Handle type="target" position={Position.Bottom} style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)', opacity: 0, width: 1, height: 1, border: 0 }} />
+      </div>
+    </div>
+  );
+});
 
 /** Register custom node types for React Flow */
 const nodeTypes = {
   persona: PersonaNode,
+  feature: FeatureNodeComponent,
 };
 
 export function SimulationGraph({
@@ -39,131 +69,341 @@ export function SimulationGraph({
   selectedPersonaId,
   onSelectPersona,
   featureIdea,
+  onGraphReady,
 }: SimulationGraphProps) {
-  /** Build the node positions in a radial layout around the center feature node */
-  const nodes = useMemo<Node[]>(() => {
-    const centerX = 400;
-    const centerY = 300;
-    const radius = 280;
+  const { currentSimulation } = useSimulation();
 
-    // Central node: the product/feature idea
+  // We use useNodesState to allow dynamic updates (e.g., relevance, speaking state)
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const [showEdgeLabels, setShowEdgeLabels] = React.useState(true);
+
+  // Use a ref for edges to avoid infinite loops in effects that need edge data
+  const edgesRef = React.useRef(edges);
+  React.useEffect(() => {
+    edgesRef.current = edges;
+  }, [edges]);
+
+  // Function to run d3-force layout
+  const runLayout = useCallback((initialNodes: Node[], initialEdges: Edge[]) => {
+    // We map ReactFlow nodes/edges to d3 nodes/links
+    const d3Nodes = initialNodes.map(n => ({ ...n, x: n.position.x, y: n.position.y }));
+    const d3Links = initialEdges.map(e => ({ ...e, source: e.source, target: e.target }));
+
+    const simulation = forceSimulation(d3Nodes as any)
+      .force('charge', forceManyBody().strength(-300)) // Moderate repel for organic clustering
+      .force('link', forceLink(d3Links).id((d: any) => d.id).distance((d: any) => {
+        // Randomize the distance to the center so nodes scatter organically instead of forming a strict ring
+        if (d.source.id === 'feature-center' || d.target.id === 'feature-center') {
+          return 120 + Math.random() * 250;
+        }
+        return 100;
+      })) 
+      .force('collide', forceCollide().radius(55)) // Protect labels from overlapping
+      .force('center', forceCenter(400, 300)); // Center of the viewport
+
+    // Run the simulation synchronously for a set number of ticks
+    simulation.tick(300);
+
+    // Update the positions
+    const layoutedNodes = d3Nodes.map((n: any) => ({
+      ...n,
+      position: { x: n.x, y: n.y }
+    }));
+
+    setNodes(layoutedNodes);
+    setEdges(initialEdges);
+  }, [setNodes, setEdges]);
+
+  // 1. Initialize Nodes and Edges Layout
+  React.useEffect(() => {
     const featureNode: Node = {
       id: 'feature-center',
-      type: 'default',
-      position: { x: centerX - 80, y: centerY - 30 },
+      type: 'feature',
+      position: { x: 400, y: 300 },
       data: {
-        label: (
-          <div className="text-center px-2">
-            <div className="text-xl mb-1">💡</div>
-            <div className="text-xs font-medium text-white/80 line-clamp-2 max-w-[140px]">
-              {featureIdea.slice(0, 60)}{featureIdea.length > 60 ? '...' : ''}
-            </div>
-          </div>
-        ),
-      },
-      style: {
-        background: 'rgba(255,255,255,0.08)',
-        border: '1px solid rgba(255,255,255,0.15)',
-        borderRadius: '16px',
-        backdropFilter: 'blur(20px)',
-        width: 160,
-        padding: '12px',
+        featureIdea: featureIdea,
+        isSelected: false,
       },
       draggable: true,
     };
 
-    // Persona nodes arranged in a circle around the center
-    const personaNodes: Node[] = personas.map((persona, index) => {
-      const angle = (index * (2 * Math.PI)) / personas.length - Math.PI / 2;
-      const x = centerX + radius * Math.cos(angle) - 110;
-      const y = centerY + radius * Math.sin(angle) - 60;
+    const initialNodes: Node[] = [featureNode];
+    const initialEdges: Edge[] = [];
 
-      return {
+    const relationTypes = ['agrees-with', 'disagrees', 'influenced-by', 'concerned-about', 'prefers', 'rejects'];
+    const randomColors = [
+      '#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', '#22c55e', 
+      '#10b981', '#14b8a6', '#06b6d4', '#0ea5e9', '#3b82f6', '#6366f1', 
+      '#8b5cf6', '#a855f7', '#d946ef', '#ec4899', '#f43f5e'
+    ];
+
+    personas.forEach((persona, index) => {
+      // Create node
+      initialNodes.push({
         id: persona.id,
         type: 'persona',
-        position: { x, y },
+        position: { x: 400 + Math.random() * 100 - 50, y: 300 + Math.random() * 100 - 50 }, // Random start near center
         data: {
-          persona,
-          index,
-          isSelected: persona.id === selectedPersonaId,
-          onClick: onSelectPersona,
+          id: persona.id,
+          label: persona.name,
+          type: 'persona',
+          state: 'candidate' as NodeState,
+          relevanceScore: 0,
+          isSelected: false,
+          color: randomColors[index % randomColors.length] // cycle through random colors to ensure variety
         },
         draggable: true,
-      };
-    });
+      });
 
-    return [featureNode, ...personaNodes];
-  }, [personas, selectedPersonaId, onSelectPersona, featureIdea]);
-
-  /** Create edges connecting each persona to the center feature node */
-  const edges = useMemo<Edge[]>(() => {
-    const personaEdges: Edge[] = personas.map((persona, index) => {
-      const color = PERSONA_COLORS[index % PERSONA_COLORS.length];
-      return {
-        id: `edge-${persona.id}`,
+      // Connect to feature center
+      initialEdges.push({
+        id: `edge-center-${persona.id}`,
         source: 'feature-center',
         target: persona.id,
-        style: {
-          stroke: color.bg,
-          strokeWidth: 2,
-          opacity: persona.id === selectedPersonaId ? 0.8 : 0.3,
-        },
-        animated: persona.id === selectedPersonaId,
-      };
-    });
+        type: 'straight',
+        style: { strokeWidth: 1.5, opacity: 0.15 },
+        labelStyle: { fill: '#9CA3AF', fontSize: 10 },
+        labelBgStyle: { fill: '#1F2937', fillOpacity: 0.8 },
+      });
 
-    // Add cross-connections between personas to show influence
-    const crossEdges: Edge[] = [];
-    for (let i = 0; i < personas.length; i++) {
-      for (let j = i + 1; j < personas.length; j++) {
-        crossEdges.push({
-          id: `cross-${personas[i].id}-${personas[j].id}`,
-          source: personas[i].id,
-          target: personas[j].id,
-          style: {
-            stroke: 'rgba(255,255,255,0.08)',
-            strokeWidth: 1,
-            strokeDasharray: '5,5',
-          },
+      // Connect to some other personas to create a graph
+      if (index > 0) {
+        // Connect to a random previous node to ensure connectedness
+        const targetIdx = Math.floor(Math.random() * index);
+        const targetNode = personas[targetIdx];
+        const relation = relationTypes[Math.floor(Math.random() * relationTypes.length)];
+        
+        initialEdges.push({
+          id: `edge-${persona.id}-${targetNode.id}`,
+          source: persona.id,
+          target: targetNode.id,
+          type: 'straight',
+          label: relation,
+          style: { strokeWidth: 1, opacity: 0.3 },
+          labelStyle: { fill: '#9CA3AF', fontSize: 10 },
+          labelBgStyle: { fill: '#1F2937', fillOpacity: 0.8 },
+          hidden: !showEdgeLabels // we'll toggle label visibility later, but keeping edge
         });
       }
+    });
+
+    runLayout(initialNodes, initialEdges);
+    
+    if (onGraphReady) {
+      onGraphReady(initialEdges);
     }
+  }, [personas, featureIdea, runLayout, onGraphReady]);
 
-    return [...personaEdges, ...crossEdges];
-  }, [personas, selectedPersonaId]);
+  // 2. Fetch Relevance Scores
+  React.useEffect(() => {
+    if (personas.length === 0 || !featureIdea) return;
+    
+    let isMounted = true;
+    
+    async function fetchRelevance() {
+      try {
+        const res = await fetch('/api/simulation/relevance', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ feature_idea: featureIdea, personas })
+        });
+        
+        if (!res.ok) throw new Error('Failed to fetch relevance');
+        
+        const data = await res.json();
+        if (!isMounted || !data.scores) return;
+        
+        const scoreMap: Record<string, number> = {};
+        data.scores.forEach((s: any) => { scoreMap[s.persona_id] = s.score; });
+        
+        setNodes(nds => nds.map(n => {
+          if (n.id === 'feature-center') return n;
+          const score = scoreMap[n.id] || 0.5;
+          let newState: NodeState = 'inactive';
+          if (score > 0.75) newState = 'active';
+          else if (score > 0.4) newState = 'candidate';
+          
+          return {
+            ...n,
+            data: {
+              ...n.data,
+              nodeState: newState,
+              relevanceScore: score,
+            }
+          };
+        }));
+        
+        // Make edges of active nodes brighter
+        setEdges(eds => eds.map(e => {
+          const targetNode = data.scores.find((s: any) => s.persona_id === e.target);
+          if (targetNode && targetNode.score > 0.75) {
+            return { ...e, style: { ...e.style, opacity: 0.6 }, animated: true };
+          }
+          return e;
+        }));
 
-  /** Handle node clicks to select persona */
+        const validIds = new Set(personas.map(p => p.id));
+        const activeIds = data.scores
+          .filter((s: any) => s.score > 0.75 && validIds.has(s.persona_id))
+          .map((s: any) => s.persona_id);
+          
+        if (currentSimulation && activeIds.length > 0) {
+          fetch('/api/simulation/select-agents', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              simulation_id: currentSimulation.id,
+              active_agent_ids: activeIds.slice(0, 10) // MAX 10 active
+            })
+          }).catch(console.error);
+        }
+
+      } catch (err) {
+        console.error('Relevance fetch failed:', err);
+      }
+    }
+    
+    fetchRelevance();
+    return () => { isMounted = false; };
+  }, [featureIdea, personas]);
+
+  // 3. Highlight connected nodes and edges when a persona is selected (also handles label toggles)
+  React.useEffect(() => {
+    const connectedIds = new Set<string>();
+    if (selectedPersonaId) {
+       edgesRef.current.forEach(e => {
+         if (e.source === selectedPersonaId) connectedIds.add(e.target);
+         if (e.target === selectedPersonaId) connectedIds.add(e.source);
+       });
+       connectedIds.add('feature-center');
+    }
+    
+    setNodes(nds => nds.map(n => {
+      const isSelected = n.id === selectedPersonaId;
+      const isConnected = selectedPersonaId ? (connectedIds.has(n.id) || n.id === selectedPersonaId) : true;
+      
+      return {
+        ...n,
+        style: {
+           ...n.style,
+           opacity: isConnected ? 1 : 0.15,
+           transition: 'opacity 0.3s ease'
+        },
+        data: {
+          ...n.data,
+          isSelected,
+        }
+      };
+    }));
+
+    setEdges(eds => eds.map(e => {
+      const isCenterEdge = e.source === 'feature-center' || e.target === 'feature-center';
+      const isConnected = selectedPersonaId 
+        ? (e.source === selectedPersonaId || e.target === selectedPersonaId)
+        : true;
+        
+      let targetOpacity = isCenterEdge ? 0.15 : 0.3;
+      if (selectedPersonaId) {
+         targetOpacity = isConnected ? (isCenterEdge ? 0.4 : 0.8) : 0.02;
+      }
+
+      // Hide labels if the edge is dimmed, or if user toggled labels off
+      const labelOp = (showEdgeLabels && isConnected) ? 1 : 0;
+
+      return {
+        ...e,
+        style: {
+          ...e.style,
+          opacity: targetOpacity,
+          strokeWidth: isConnected && selectedPersonaId ? 2 : (isCenterEdge ? 1.5 : 1),
+          transition: 'opacity 0.3s ease'
+        },
+        labelStyle: { ...e.labelStyle, opacity: labelOp, transition: 'opacity 0.3s ease' },
+        labelBgStyle: { ...e.labelBgStyle, opacity: labelOp > 0 ? 0.8 : 0, transition: 'opacity 0.3s ease' },
+        animated: isConnected && selectedPersonaId !== null
+      };
+    }));
+  }, [selectedPersonaId, showEdgeLabels]);
+
+  /** Handle node clicks to select persona OR toggle state manually */
   const onNodeClick = useCallback((_: React.MouseEvent, node: Node) => {
     if (node.id !== 'feature-center') {
       onSelectPersona(node.id);
+      
+      // Also manually toggle state if they want to override
+      setNodes(nds => {
+        const updatedNodes = nds.map(n => {
+          if (n.id === node.id) {
+            const currentState = n.data.nodeState as NodeState;
+            const nextState = currentState === 'active' ? 'inactive' : 'active';
+            return { ...n, data: { ...n.data, nodeState: nextState } };
+          }
+          return n;
+        });
+
+        // Sync to DB
+        if (currentSimulation) {
+          const activeIds = updatedNodes.filter(n => n.data.nodeState === 'active').map(n => n.id);
+          fetch('/api/simulation/select-agents', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              simulation_id: currentSimulation.id,
+              active_agent_ids: activeIds.slice(0, 10)
+            })
+          }).catch(console.error);
+        }
+
+        return updatedNodes;
+      });
     }
-  }, [onSelectPersona]);
+  }, [onSelectPersona, setNodes, currentSimulation]);
 
   return (
-    <div className="w-full h-full rounded-2xl overflow-hidden border border-white/5">
+    <div className="w-full h-full relative overflow-hidden bg-[#0f111a]">
+      {/* ReactFlow with custom grid background */}
       <ReactFlow
         nodes={nodes}
         edges={edges}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
         nodeTypes={nodeTypes}
         onNodeClick={onNodeClick}
         fitView
         fitViewOptions={{ padding: 0.3 }}
         minZoom={0.5}
-        maxZoom={1.5}
+        maxZoom={2.0}
         proOptions={{ hideAttribution: true }}
         className="bg-transparent"
       >
-        {/* Dot grid background */}
         <Background
-          variant={BackgroundVariant.Dots}
-          gap={20}
-          size={1}
-          color="rgba(255,255,255,0.05)"
+          variant={BackgroundVariant.Lines}
+          gap={30}
+          lineWidth={1}
+          color="rgba(255,255,255,0.03)"
+          style={{ backgroundColor: '#050505' }}
         />
-        {/* Zoom/pan controls */}
         <Controls
-          className="!bg-white/5 !border-white/10 !rounded-xl !shadow-lg [&>button]:!bg-white/5 [&>button]:!border-white/10 [&>button]:!text-white/50 [&>button:hover]:!bg-white/10"
+          className="!bg-[#1F2937] !border-white/10 !rounded-xl !shadow-lg [&>button]:!bg-transparent [&>button]:!border-white/10 [&>button]:!text-white/70 [&>button:hover]:!bg-white/10"
         />
+
+        <Panel position="top-right" className="bg-[#1F2937] p-2 rounded-xl border border-white/10 shadow-lg flex gap-2">
+          <button
+            onClick={() => setShowEdgeLabels(prev => !prev)}
+            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${
+              showEdgeLabels ? 'bg-indigo-500 text-white' : 'bg-white/5 text-white/70 hover:bg-white/10'
+            }`}
+          >
+            {showEdgeLabels ? 'Hide Labels' : 'Show Labels'}
+          </button>
+          <button
+            onClick={() => runLayout(nodes, edges)}
+            className="px-3 py-1.5 text-xs font-medium rounded-lg bg-white/5 text-white/70 hover:bg-white/10 transition-colors"
+          >
+            Re-layout
+          </button>
+        </Panel>
       </ReactFlow>
     </div>
   );

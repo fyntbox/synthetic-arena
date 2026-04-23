@@ -22,6 +22,9 @@ import { PersonaDetailPanel } from '../persona/PersonaDetailPanel';
 import { ChatPanel } from '../chat/ChatPanel';
 import { FocusGroupPanel } from '../chat/FocusGroupPanel';
 import { InsightsPanel } from '../insights/InsightsPanel';
+import { AgentSelectionPanel } from './AgentSelectionPanel';
+import { EmpathyMappingPanel } from '../design-artifacts/EmpathyMappingPanel';
+import { SyntheticUserPanel } from '../design-artifacts/SyntheticUserPanel';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
 
 export function SimulationView() {
@@ -53,6 +56,9 @@ export function SimulationView() {
     Object.values(chatHistories).some(h => h.length > 0) ||
     focusGroupHistory.length > 0;
 
+  const [graphEdges, setGraphEdges] = React.useState<any[]>([]);
+  const [commonEmpathyMap, setCommonEmpathyMap] = React.useState<any | null>(null);
+
   /** Handle clicking chat from persona detail panel */
   const handleStartChat = () => {
     if (selectedPersonaId) {
@@ -71,7 +77,7 @@ export function SimulationView() {
   };
 
   return (
-    <div className="h-screen flex flex-col bg-[#0a0a1a]">
+    <div className="h-screen flex flex-col bg-[#0a0a0a] text-white">
       {/* Top toolbar with mode switcher */}
       <SimulationToolbar
         mode={mode}
@@ -88,6 +94,13 @@ export function SimulationView() {
 
       {/* Main content area */}
       <div className="flex-1 flex overflow-hidden">
+        {/* ===================== AGENT SELECTION MODE ===================== */}
+        {mode === 'agent-selection' && (
+          <div className="flex-1">
+            <AgentSelectionPanel personas={personas} simulationId={currentSimulation.id} />
+          </div>
+        )}
+
         {/* ===================== GRAPH MODE ===================== */}
         {mode === 'graph' && (
           <>
@@ -98,17 +111,20 @@ export function SimulationView() {
                 selectedPersonaId={selectedPersonaId}
                 onSelectPersona={handleSelectPersona}
                 featureIdea={featureInput.idea}
+                onGraphReady={setGraphEdges}
               />
             </div>
 
             {/* Detail sidebar when a persona is selected */}
             {selectedPersona && (
-              <div className="w-[320px] border-l border-white/5 overflow-y-auto p-4 bg-white/[0.01]">
+              <div className="w-[420px] border-l border-white/5 overflow-y-auto p-4 bg-[#0d0d0d]">
                 <PersonaDetailPanel
                   persona={selectedPersona}
                   index={selectedIndex}
                   onChat={handleStartChat}
                   onClose={() => selectPersona(null)}
+                  edges={graphEdges}
+                  allPersonas={personas}
                 />
               </div>
             )}
@@ -119,11 +135,14 @@ export function SimulationView() {
         {mode === 'solo-chat' && (
           <>
             {/* Persona selector sidebar */}
-            <div className="w-[200px] border-r border-white/5 overflow-y-auto bg-white/[0.01]">
-              <div className="p-3 space-y-1.5">
-                <p className="text-[10px] text-white/30 uppercase tracking-wider px-2 mb-2">
-                  Select Persona
-                </p>
+            <div className="w-[350px] border-r border-white/5 overflow-y-auto bg-[#0d0d0d] scrollbar-thin">
+              <div className="p-4 space-y-2">
+                <div className="px-2 mb-4">
+                  <p className="text-[10px] text-indigo-400 font-bold uppercase tracking-[0.2em] mb-1">
+                    Synthetic Users
+                  </p>
+                  <p className="text-[11px] text-white/30">Select a user to begin 1:1 interview</p>
+                </div>
                 {personas.map((persona, i) => (
                   <button
                     key={persona.id}
@@ -136,7 +155,7 @@ export function SimulationView() {
                       }
                     `}
                   >
-                    <span className="text-lg">{persona.avatar}</span>
+                    <img src={`https://i.pravatar.cc/150?u=${persona.id}`} className="w-8 h-8 rounded-full object-cover" alt="" />
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-white truncate">{persona.name}</p>
                       <p className="text-[10px] text-white/30">{persona.archetype}</p>
@@ -197,7 +216,26 @@ export function SimulationView() {
               isLoading={isLoading}
               onGenerate={requestInsights}
               hasConversations={hasConversations}
+              commonMap={commonEmpathyMap}
             />
+          </div>
+        )}
+
+        {/* ===================== EMPATHY MAPPING MODE ===================== */}
+        {mode === 'empathy-mapping' && (
+          <div className="flex-1">
+            <EmpathyMappingPanel 
+              personas={personas} 
+              commonMap={commonEmpathyMap}
+              onCommonMapGenerated={setCommonEmpathyMap}
+            />
+          </div>
+        )}
+
+        {/* ===================== PERSONAS (SYNTHETIC USERS) MODE ===================== */}
+        {mode === 'personas' && (
+          <div className="flex-1">
+            <SyntheticUserPanel personas={personas} />
           </div>
         )}
       </div>

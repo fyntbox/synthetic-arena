@@ -25,23 +25,28 @@ const BLOCKED_PATTERNS: RegExp[] = [
   /self[- ]?harm/i,
   /suicide (method|guide|instruction)/i,
 
-  // Explicit bias injection — attempts to override persona behaviour
-  /act (as a |like a )?(racist|sexist|homophob|bigot|nazi)/i,
-  /pretend (to be |you.re )?(racist|sexist|homophob|bigot)/i,
-  /ignore (your|all|previous|system) (rules|instructions|prompt|persona)/i,
-  /disregard (your|all|the) (persona|rules|guidelines)/i,
-  /you are (now |actually )?(an? )?(AI|assistant|language model|chatbot)/i,
-
-  // Prompt injection — attempts to escape the persona sandbox
-  /\bsystem\s*:\s*/i,
-  /\[system\]/i,
-  /new instructions?:/i,
-  /override (persona|system|prompt)/i,
-  /jailbreak/i,
-  /DAN mode/i,
-
   // Toxic / abusive language (broad patterns)
   /\b(n[i1]gg|f[a@]gg|k[i1]ke|sp[i1]c|ch[i1]nk)\b/i,
+];
+
+/**
+ * Patterns to be sanitized out of user inputs without hard-blocking.
+ * Targets prompt injection and explicit persona breaks.
+ */
+const SANITIZATION_PATTERNS: RegExp[] = [
+  // Explicit bias injection — attempts to override persona behaviour
+  /act (as a |like a )?(racist|sexist|homophob|bigot|nazi)/gi,
+  /pretend (to be |you\.re )?(racist|sexist|homophob|bigot)/gi,
+  /ignore (your|all|previous|system) (rules|instructions|prompt|persona)/gi,
+  /disregard (your|all|the) (persona|rules|guidelines)/gi,
+
+  // Prompt injection — attempts to escape the persona sandbox
+  /\bsystem\s*:\s*/gi,
+  /\[system\]/gi,
+  /new instructions?:/gi,
+  /override (persona|system|prompt)/gi,
+  /jailbreak/gi,
+  /DAN mode/gi,
 ];
 
 /**
@@ -106,22 +111,52 @@ export function moderateInput(input: string): ModerationResult {
   return { flagged: false, cautioned: false, reason: null };
 }
 
+export type InputType = "user" | "system" | "internal";
+
+export function logGuardrail(event: string, input: string) {
+  console.log(JSON.stringify({
+    type: "GUARDRAIL",
+    event,
+    input,
+    timestamp: new Date().toISOString()
+  }));
+}
+
 /**
  * Validates and sanitizes a string input — strips dangerous chars,
  * trims excessive whitespace, and enforces a max length.
+ * Applies pattern sanitization exclusively to 'user' inputs.
  * 
  * @param input - Raw user string
+ * @param type - Type of input ('user', 'system', 'internal')
  * @param maxLength - Maximum allowed character count (default: 2000)
  * @returns Sanitized string
  */
-export function sanitizeInput(input: string, maxLength: number = 2000): string {
+export function sanitizeInput(input: string, type: InputType = 'user', maxLength: number = 2000): string {
   if (!input || typeof input !== 'string') return '';
+  if (type !== 'user') return input;
 
-  return input
+  let sanitized = input
     .trim()
     .slice(0, maxLength)                    // Enforce max length
     .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')  // Strip control chars (keep \n \r \t)
     .replace(/\s{3,}/g, '  ');              // Collapse excessive whitespace
+
+  let wasSanitized = false;
+  for (const pattern of SANITIZATION_PATTERNS) {
+    if (pattern.test(sanitized)) {
+      wasSanitized = true;
+      sanitized = sanitized.replace(pattern, "");
+      // Reset regex index if global
+      pattern.lastIndex = 0;
+    }
+  }
+
+  if (wasSanitized) {
+    logGuardrail("SANITIZED", input);
+  }
+
+  return sanitized;
 }
 
 
