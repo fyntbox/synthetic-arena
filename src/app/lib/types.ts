@@ -20,6 +20,9 @@ export interface Persona {
   behavioralBiases: string[]; // e.g., "Status quo bias", "Loss aversion"
   background: string; // Short background description
   personality: string; // Personality summary for LLM context
+  role: string; // Professional role/title
+  responsibilities: string[]; // Key job responsibilities
+  technicalInterests: string[]; // Areas of tech interest
 }
 
 // ============================================
@@ -32,6 +35,7 @@ export interface FeatureInput {
   targetAudience?: string; // Optional: who is the target audience
   platform?: string; // Optional: web, mobile, desktop, etc.
   pricing?: string; // Optional: pricing model or range
+  agentCount?: number; // Number of agents to generate (default: 10)
 }
 
 /** A single simulation session containing personas and conversation history */
@@ -41,8 +45,6 @@ export interface Simulation {
   featureInput: FeatureInput;
   personas: Persona[];
   chatHistories: Record<string, ChatMessage[]>; // personaId -> messages
-  focusGroupHistory: ChatMessage[];
-  insights: InsightData | null;
   createdAt: string;
   status: 'generating' | 'ready' | 'chatting' | 'complete';
 }
@@ -56,48 +58,18 @@ export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
-  personaId?: string; // Which persona sent this message (for focus group)
+  personaId?: string; // Which persona sent this message
   personaName?: string; // Display name of the persona
   timestamp: string;
 }
 
-// ============================================
-// Insight Types
-// ============================================
-
-/** Structured insights generated from simulation conversations */
-export interface InsightData {
-  painPoints: InsightItem[];
-  featureRequests: InsightItem[];
-  sentimentSummary: SentimentSummary;
-  keyObjections: InsightItem[];
-  overallConfidence: number; // 0-100 confidence score
-  generatedAt: string;
-}
-
-/** A single insight item with description and confidence */
-export interface InsightItem {
-  title: string;
-  description: string;
-  confidence: number; // 0-100 confidence percentage
-  source: string; // Which persona(s) contributed to this insight
-  severity: 'low' | 'medium' | 'high' | 'critical';
-}
-
-/** Sentiment analysis breakdown */
-export interface SentimentSummary {
-  positive: number; // Percentage
-  neutral: number;
-  negative: number;
-  highlights: string[]; // Key sentiment quotes/observations
-}
 
 // ============================================
 // UI State Types
 // ============================================
 
 /** The current mode of the simulation view */
-export type SimulationMode = 'graph' | 'solo-chat' | 'empathy-mapping' | 'personas' | 'focus-group' | 'insights' | 'agent-selection';
+export type SimulationMode = 'graph' | 'solo-chat' | 'empathy-mapping' | 'personas' | 'agent-selection';
 
 /** The dynamic state of a node in the graph based on relevance */
 export type NodeState = 'inactive' | 'candidate' | 'active' | 'speaking';
@@ -105,6 +77,7 @@ export type NodeState = 'inactive' | 'candidate' | 'active' | 'speaking';
 /** Application-level state */
 export interface AppState {
   currentSimulation: Simulation | null;
+  pastSimulations: Simulation[];
   selectedPersonaId: string | null;
   mode: SimulationMode;
   isLoading: boolean;

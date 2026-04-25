@@ -40,16 +40,17 @@ const FeatureNodeComponent = React.memo(({ data }: any) => {
   return (
     <div className="flex flex-col items-center justify-center relative">
       <div
-        className="flex items-center justify-center rounded-full backdrop-blur-md relative"
+        className="flex items-center justify-center rounded-full backdrop-blur-md relative transition-colors duration-300"
         style={{
           width: 80, height: 80,
-          background: 'rgba(255,255,255,0.05)',
+          background: 'var(--color-surface)',
           border: `2px solid ${ENTITY_COLORS.product}`,
-          boxShadow: `0 0 30px ${ENTITY_COLORS.product}50`
+          boxShadow: `0 0 30px ${ENTITY_COLORS.product}40`
         }}
       >
         <div className="text-4xl animate-pulse">🧠</div>
-        <div className="absolute top-full mt-4 text-[10px] font-medium text-white/80 w-[140px] text-center truncate left-1/2 -translate-x-1/2">
+        <div className="absolute top-full mt-4 text-[10px] font-medium text-[var(--color-text-secondary)] w-[140px] text-center truncate left-1/2 -translate-x-1/2 uppercase tracking-widest font-mono">
+          System Core
         </div>
         <Handle type="source" position={Position.Top} style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)', opacity: 0, width: 1, height: 1, border: 0 }} />
         <Handle type="target" position={Position.Bottom} style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)', opacity: 0, width: 1, height: 1, border: 0 }} />
@@ -162,9 +163,9 @@ export function SimulationGraph({
         source: 'feature-center',
         target: persona.id,
         type: 'straight',
-        style: { strokeWidth: 1.5, opacity: 0.15 },
-        labelStyle: { fill: '#9CA3AF', fontSize: 10 },
-        labelBgStyle: { fill: '#1F2937', fillOpacity: 0.8 },
+        style: { strokeWidth: 1.5, opacity: 0.15, stroke: 'var(--color-text-muted)' },
+        labelStyle: { fill: 'var(--color-text-secondary)', fontSize: 10 },
+        labelBgStyle: { fill: 'var(--color-card-bg)', fillOpacity: 0.8 },
       });
 
       // Connect to some other personas to create a graph
@@ -180,9 +181,9 @@ export function SimulationGraph({
           target: targetNode.id,
           type: 'straight',
           label: relation,
-          style: { strokeWidth: 1, opacity: 0.3 },
-          labelStyle: { fill: '#9CA3AF', fontSize: 10 },
-          labelBgStyle: { fill: '#1F2937', fillOpacity: 0.8 },
+          style: { strokeWidth: 1, opacity: 0.3, stroke: 'var(--color-text-muted)' },
+          labelStyle: { fill: 'var(--color-text-secondary)', fontSize: 10 },
+          labelBgStyle: { fill: 'var(--color-card-bg)', fillOpacity: 0.8 },
           hidden: !showEdgeLabels // we'll toggle label visibility later, but keeping edge
         });
       }
@@ -361,7 +362,7 @@ export function SimulationGraph({
   }, [onSelectPersona, setNodes, currentSimulation]);
 
   return (
-    <div className="w-full h-full relative overflow-hidden bg-[#0f111a]">
+    <div className="w-full h-full relative overflow-hidden bg-transparent">
       {/* ReactFlow with custom grid background */}
       <ReactFlow
         nodes={nodes}
@@ -378,17 +379,17 @@ export function SimulationGraph({
         className="bg-transparent"
       >
         <Background
-          variant={BackgroundVariant.Lines}
-          gap={30}
-          lineWidth={1}
-          color="rgba(255,255,255,0.03)"
-          style={{ backgroundColor: '#050505' }}
+          variant={BackgroundVariant.Dots}
+          gap={24}
+          size={1.5}
+          color="var(--color-text-muted)"
+          style={{ opacity: 0.25, backgroundColor: 'transparent' }}
         />
         <Controls
-          className="!bg-[#1F2937] !border-white/10 !rounded-xl !shadow-lg [&>button]:!bg-transparent [&>button]:!border-white/10 [&>button]:!text-white/70 [&>button:hover]:!bg-white/10"
+          className="!bg-[var(--color-card-bg)] !border-[var(--color-border)] !rounded-xl !shadow-lg [&>button]:!bg-transparent [&>button]:!border-[var(--color-border)] [&>button]:!text-[var(--color-text-secondary)] [&>button:hover]:!bg-[var(--color-surface)]"
         />
 
-        <Panel position="top-right" className="bg-[#1F2937] p-2 rounded-xl border border-white/10 shadow-lg flex gap-2">
+        <Panel position="top-right" className="bg-[var(--color-card-bg)] p-2 rounded-xl border border-[var(--color-border)] shadow-lg flex gap-2 transition-colors duration-300">
           <button
             onClick={() => setShowEdgeLabels(prev => !prev)}
             className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors ${

@@ -44,7 +44,7 @@ export function AgentSelectionPanel({ personas, simulationId }: { personas: Pers
         throw new Error('Failed to save agent selection');
       }
 
-      setMode('focus-group'); // Go straight to focus group for interaction loop
+      setMode('graph'); // Go to network visualization after selection
     } catch (err) {
       console.error(err);
       alert("Failed to save selection.");

@@ -161,21 +161,6 @@ export function logMemoryExtraction(
   }).catch(() => {});
 }
 
-/**
- * Logs an insight generation event.
- */
-export function logInsightGeneration(
-  sessionId: string,
-  overallConfidence: number,
-  itemCount: number
-): void {
-  createLog('insight_generation', {
-    overallConfidence,
-    insightItemCount: itemCount,
-  }, {
-    sessionId,
-  }).catch(() => {});
-}
 
 /**
  * Logs an evaluation event.

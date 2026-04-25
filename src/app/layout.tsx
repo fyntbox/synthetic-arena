@@ -12,6 +12,7 @@ import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import { SimulationProvider } from './hooks/useSimulation';
+import { ThemeProvider } from './hooks/useTheme';
 
 // Load Inter font with Latin subset for optimal performance
 const inter = Inter({
@@ -25,8 +26,8 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: 'Synthetic Arena | Multi-Agent UX Simulator',
   description:
-    'Simulate user research with AI-generated personas. Generate directional UX insights, conduct virtual interviews, and run focus groups — all powered by AI.',
-  keywords: ['UX research', 'AI personas', 'user interviews', 'focus groups', 'product design'],
+    'Simulate user research with AI-generated personas and conduct virtual interviews — all powered by AI.',
+  keywords: ['UX research', 'AI personas', 'user interviews', 'product design'],
 };
 
 export default function RootLayout({
@@ -35,12 +36,33 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                try {
+                  var theme = localStorage.getItem('sa-theme');
+                  var root = document.documentElement;
+                  if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                    root.classList.add('dark');
+                  } else {
+                    root.classList.add('light');
+                  }
+                } catch (e) {}
+              })();
+            `,
+          }}
+        />
+      </head>
       <body className={`${inter.variable} font-sans antialiased bg-mesh`} suppressHydrationWarning>
         {/* Global state provider wrapping all pages */}
-        <SimulationProvider>
-          {children}
-        </SimulationProvider>
+        <ThemeProvider>
+          <SimulationProvider>
+            {children}
+          </SimulationProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

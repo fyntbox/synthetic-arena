@@ -329,30 +329,6 @@ export function moderateOutput(output: string): OutputModerationResult {
 }
 
 
-// ============================================
-// 🧠 Layer 4 — Insight Safety Layer
-// ============================================
-
-/**
- * INSIGHT SAFETY PROMPT — Additional instructions injected into the
- * insights generation prompt to prevent overconfident or misleading
- * analytical claims. Enforces directional framing.
- */
-export const INSIGHT_SAFETY_PROMPT = `
-INSIGHT SAFETY RULES (MANDATORY):
-- These insights come from SIMULATED personas, not real users.
-- NEVER use absolute language like "Users will definitely churn" or "This product will fail."
-- ALWAYS use directional framing:
-  ✅ "Some personas expressed concern about..."
-  ✅ "There is a directional signal that..."
-  ✅ "Based on simulated feedback, there may be..."
-  ❌ "Users will definitely..."
-  ❌ "The market clearly shows..."
-  ❌ "This is guaranteed to..."
-- Confidence scores reflect signal strength from LIMITED simulated data, not statistical certainty.
-- Always disclose that insights are AI-generated and directional.
-- Show distribution when relevant (e.g., "2/3 personas expressed concern").
-`;
 
 
 // ============================================

@@ -16,14 +16,14 @@ export const ENTITY_COLORS: Record<string, string> = {
   expert: '#EF4444',    // red
   product: '#8B5CF6',   // purple
   company: '#F97316',   // orange
-  insight: '#10B981',   // green
+  signal: '#10B981',   // green
   default: '#6B7280'
 };
 
 interface GraphNodeData {
   id: string;
   label: string;
-  type: 'persona' | 'expert' | 'product' | 'company' | 'insight' | 'default';
+  type: 'persona' | 'expert' | 'product' | 'company' | 'signal' | 'default';
   state?: NodeState;
   relevanceScore?: number;
   isSelected?: boolean;
@@ -45,7 +45,7 @@ function PersonaNodeComponent({ data }: PersonaNodeProps) {
   return (
     <div className="flex flex-col items-center justify-center pointer-events-none group relative">
       <div 
-        className={`flex flex-col items-center justify-center rounded-full bg-black/40 backdrop-blur-md overflow-hidden border-2 transition-all duration-300 group-hover:scale-110 pointer-events-auto cursor-pointer ${isSpeaking ? 'animate-pulse' : ''}`}
+        className={`flex flex-col items-center justify-center rounded-full bg-[var(--color-surface)] backdrop-blur-md overflow-hidden border-2 transition-all duration-300 group-hover:scale-110 pointer-events-auto cursor-pointer ${isSpeaking ? 'animate-pulse' : ''}`}
         style={{
           width: 50, 
           height: 50,
@@ -57,7 +57,7 @@ function PersonaNodeComponent({ data }: PersonaNodeProps) {
         <img src={`https://i.pravatar.cc/150?u=${id}`} alt="" className="w-full h-full object-cover" />
 
         {/* Tooltip on hover */}
-        <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/80 px-2 py-1 rounded text-[10px] text-white whitespace-nowrap z-50">
+        <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-[var(--color-card-bg)] border border-[var(--color-border)] shadow-xl px-2 py-1 rounded text-[10px] text-[var(--color-text)] whitespace-nowrap z-50">
           {label}
         </div>
 
@@ -66,7 +66,7 @@ function PersonaNodeComponent({ data }: PersonaNodeProps) {
         <Handle type="source" position={Position.Bottom} style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)', opacity: 0, width: 1, height: 1, border: 0 }} />
       </div>
       <div 
-        className="mt-1 text-[10px] text-white/70 font-medium whitespace-nowrap text-center max-w-[80px] truncate"
+        className="mt-1 text-[10px] text-[var(--color-text-secondary)] font-medium whitespace-nowrap text-center max-w-[80px] truncate"
       >
         {label}
       </div>

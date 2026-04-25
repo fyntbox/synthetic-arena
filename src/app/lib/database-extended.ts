@@ -116,58 +116,6 @@ export async function getSimulationsBySession(sessionId: string): Promise<any[]>
   }
 }
 
-// ============================================
-// 📊 INSIGHTS (Persistent)
-// ============================================
-
-export async function saveInsight(
-  sessionId: string,
-  simulationId: string | null,
-  insightData: {
-    summary?: string;
-    painPoints: Record<string, unknown>[];
-    featureRequests: Record<string, unknown>[];
-    sentimentSummary: Record<string, unknown>;
-    keyObjections: Record<string, unknown>[];
-    overallConfidence: number;
-  }
-): Promise<any | null> {
-  if (!isPrismaConfigured()) return null;
-  try {
-    const prisma = getPrisma();
-    const insight = await prisma.insight.create({
-      data: {
-        sessionId,
-        simulationId,
-        summary: insightData.summary || null,
-        painPoints: insightData.painPoints as any,
-        featureRequests: insightData.featureRequests as any,
-        sentiment: insightData.sentimentSummary as any,
-        keyObjections: insightData.keyObjections as any,
-        confidence: { overall: insightData.overallConfidence } as any,
-      },
-    });
-    return insight;
-  } catch (error: any) {
-    console.error('[DB] saveInsight error:', error.message);
-    return null;
-  }
-}
-
-export async function getInsightsBySession(sessionId: string): Promise<any[]> {
-  if (!isPrismaConfigured()) return [];
-  try {
-    const prisma = getPrisma();
-    const insights = await prisma.insight.findMany({
-      where: { sessionId },
-      orderBy: { createdAt: 'desc' },
-    });
-    return insights;
-  } catch (error: any) {
-    console.error('[DB] getInsightsBySession error:', error.message);
-    return [];
-  }
-}
 
 // ============================================
 // 🔗 AGENT INTERACTIONS
@@ -257,7 +205,7 @@ export async function getInteractionsBySimulation(simulationId: string): Promise
 // 🧾 PROMPT VERSIONS
 // ============================================
 
-export type PromptType = 'persona_generation' | 'chat' | 'focus_group' | 'insight' | 'memory_extractor';
+export type PromptType = 'persona_generation' | 'chat' | 'focus_group' | 'memory_extractor';
 
 export async function createPromptVersion(
   type: PromptType,
@@ -332,7 +280,7 @@ export async function getPromptVersions(type: PromptType): Promise<any[]> {
 // ============================================
 
 export type LogEvent = 'llm_request' | 'llm_response' | 'error' | 'moderation_flag'
-  | 'memory_extraction' | 'insight_generation' | 'evaluation';
+  | 'memory_extraction' | 'evaluation';
 
 export async function createLog(
   event: LogEvent,

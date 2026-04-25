@@ -17,14 +17,14 @@ export async function POST(req: Request) {
     }
 
     const prompt = `
-Extract behavioral insights from the following text.
+Extract behavioral signals from the following text.
 Focus on:
 - pain points
 - motivations
 - drop-off reasons
 Return structured JSON with the following format:
 {
-  "insights": [
+  "signals": [
     {
       "content": "string",
       "tags": {
@@ -69,17 +69,17 @@ ${content}
     }
 
     const extracted = JSON.parse(resultText);
-    const insights = extracted.insights || [];
+    const signals = extracted.signals || [];
     
     const createdSeeds = [];
-    for (const insight of insights) {
+    for (const signal of signals) {
       // Calculate quality score
-      const { specificity = 5, clarity = 5, frequency = 5, reliability = 5 } = insight;
+      const { specificity = 5, clarity = 5, frequency = 5, reliability = 5 } = signal;
       const score = (specificity + clarity + frequency + reliability) / 4 / 10; // Normalize to 0-1
 
       const seedData = {
-        content: insight.content,
-        tags: insight.tags || {},
+        content: signal.content,
+        tags: signal.tags || {},
         domain: domain || 'general',
         source: source || 'unknown',
         qualityScore: score,

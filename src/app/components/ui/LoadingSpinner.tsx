@@ -20,17 +20,18 @@ export function LoadingSpinner({ text, size = 'md' }: LoadingSpinnerProps) {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center gap-3">
-      {/* Gradient spinning ring */}
-      <div className={`${sizeClasses[size]} relative`}>
-        <div className={`${sizeClasses[size]} rounded-full border-2 border-current/10 border-t-current animate-spin`} />
-        {/* Inner glow dot */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="w-1.5 h-1.5 rounded-full bg-current opacity-40 animate-pulse" />
-        </div>
-      </div>
+    <div className="inline-flex flex-col items-center justify-center gap-2">
+      {/* Spinning ring — uses inline styles because Tailwind v4 can't apply
+          opacity modifiers to currentColor */}
+      <div
+        className={`${sizeClasses[size]} rounded-full border-2 animate-spin`}
+        style={{
+          borderColor: 'color-mix(in srgb, currentColor 20%, transparent)',
+          borderTopColor: 'currentColor',
+        }}
+      />
       {text && (
-        <p className="text-sm text-white/60 animate-pulse">{text}</p>
+        <p className="text-xs opacity-70 animate-pulse font-medium">{text}</p>
       )}
     </div>
   );

@@ -6,7 +6,7 @@
  * can persist data to Supabase (fire-and-forget).
  */
 
-import { FeatureInput, Persona, ChatMessage, InsightData } from './types';
+import { FeatureInput, Persona, ChatMessage } from './types';
 
 const API_BASE = '';
 
@@ -20,12 +20,13 @@ const API_BASE = '';
  * Returns both the personas array and the server-generated sessionId.
  */
 export async function generatePersonas(
-  featureInput: FeatureInput
+  featureInput: FeatureInput,
+  count?: number
 ): Promise<{ personas: Persona[]; sessionId: string }> {
   const response = await fetch(`${API_BASE}/api/generate-personas`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(featureInput),
+    body: JSON.stringify({ ...featureInput, count }),
   });
 
   if (!response.ok) {
@@ -71,77 +72,4 @@ export async function sendChatMessage(
   return data.response;
 }
 
-// ============================================
-// Focus Group
-// ============================================
 
-/**
- * Initiates a focus group discussion where multiple personas
- * respond to a topic and interact with each other.
- * Passes sessionId so the backend can persist all messages.
- */
-export async function startFocusGroup(
-  personas: Persona[],
-  topic: string,
-  featureIdea: string,
-  previousMessages: ChatMessage[],
-  sessionId?: string
-): Promise<ChatMessage[]> {
-  const response = await fetch(`${API_BASE}/api/focus-group`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      personas,
-      topic,
-      featureIdea,
-      previousMessages: previousMessages.map(m => ({
-        role: m.role,
-        content: m.content,
-        personaName: m.personaName,
-      })),
-      sessionId,
-    }),
-  });
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Focus group failed' }));
-    throw new Error(error.error || 'Focus group failed');
-  }
-
-  const data = await response.json();
-  return data.messages;
-}
-
-// ============================================
-// Insights Generation
-// ============================================
-
-/**
- * Generates structured insights from all conversation histories
- * Analyzes pain points, feature requests, sentiment, and objections
- */
-export async function generateInsights(
-  personas: Persona[],
-  chatHistories: Record<string, ChatMessage[]>,
-  focusGroupHistory: ChatMessage[],
-  featureIdea: string
-): Promise<InsightData> {
-  const response = await fetch(`${API_BASE}/api/insights`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      personas,
-      chatHistories,
-      focusGroupHistory,
-      featureIdea,
-    }),
-  });
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Failed to generate insights' }));
-    throw new Error(error.error || 'Failed to generate insights');
-  }
-
-  const data = await response.json();
-  return data.insights;
-}

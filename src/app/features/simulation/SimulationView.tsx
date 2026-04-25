@@ -6,8 +6,7 @@
  * - SimulationGraph: persona node graph (default view)
  * - PersonaDetailPanel: selected persona details (right sidebar)
  * - ChatPanel: solo 1:1 interview chat
- * - FocusGroupPanel: multi-agent group discussion
- * - InsightsPanel: structured UX insights
+ * - EmpathyMappingPanel: empathy maps from interviews
  * 
  * Layout adapts based on selected mode and persona.
  */
@@ -17,15 +16,14 @@
 import React from 'react';
 import { useSimulation } from '../../hooks/useSimulation';
 import { SimulationGraph } from './SimulationGraph';
-import { SimulationToolbar } from './SimulationToolbar';
+import { SimulationToolbar, SimulationToolbarTabs } from './SimulationToolbar';
 import { PersonaDetailPanel } from '../persona/PersonaDetailPanel';
 import { ChatPanel } from '../chat/ChatPanel';
-import { FocusGroupPanel } from '../chat/FocusGroupPanel';
-import { InsightsPanel } from '../insights/InsightsPanel';
 import { AgentSelectionPanel } from './AgentSelectionPanel';
-import { EmpathyMappingPanel } from '../design-artifacts/EmpathyMappingPanel';
+import { EmpathyMappingPanel, PersonaEmpathyMap } from '../design-artifacts/EmpathyMappingPanel';
 import { SyntheticUserPanel } from '../design-artifacts/SyntheticUserPanel';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
+import { Header } from '../../components/ui/Header';
 
 export function SimulationView() {
   const {
@@ -37,27 +35,72 @@ export function SimulationView() {
     selectPersona,
     setMode,
     sendMessage,
-    runFocusGroup,
-    requestInsights,
     resetSimulation,
     getPersonaById,
   } = useSimulation();
 
   if (!currentSimulation) return null;
 
-  const { personas, chatHistories, focusGroupHistory, insights, featureInput } = currentSimulation;
+  const { personas, chatHistories, featureInput } = currentSimulation;
   const selectedPersona = selectedPersonaId ? getPersonaById(selectedPersonaId) : null;
   const selectedIndex = selectedPersona
     ? personas.findIndex(p => p.id === selectedPersona.id)
     : -1;
 
-  // Check if there are any conversations (for insights availability)
+  // Check if there are any conversations
   const hasConversations =
-    Object.values(chatHistories).some(h => h.length > 0) ||
-    focusGroupHistory.length > 0;
+    Object.values(chatHistories).some(h => h.length > 0);
 
   const [graphEdges, setGraphEdges] = React.useState<any[]>([]);
-  const [commonEmpathyMap, setCommonEmpathyMap] = React.useState<any | null>(null);
+
+  // ── Empathy Map State ──
+  const [empathyMaps, setEmpathyMaps] = React.useState<Record<string, PersonaEmpathyMap>>({});
+  const [generatingEmpathyFor, setGeneratingEmpathyFor] = React.useState<string | null>(null);
+  const [approvedPersonaIds, setApprovedPersonaIds] = React.useState<Set<string>>(new Set());
+
+  /** Approve an empathy map and unlock the full persona profile */
+  const handleApproveMap = React.useCallback((personaId: string) => {
+    setApprovedPersonaIds(prev => {
+      const next = new Set(prev);
+      next.add(personaId);
+      return next;
+    });
+  }, []);
+
+  /** Generate empathy map for a specific persona from their interview data */
+  const handleGenerateEmpathyMap = React.useCallback(async (personaId: string) => {
+    const persona = personas.find(p => p.id === personaId);
+    const messages = chatHistories[personaId];
+    if (!persona || !messages || messages.length < 2) return;
+
+    setGeneratingEmpathyFor(personaId);
+
+    try {
+      const response = await fetch('/api/empathy-map', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          persona,
+          messages: messages.map(m => ({ role: m.role, content: m.content })),
+          featureIdea: featureInput.idea,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to generate empathy map');
+      }
+
+      const data = await response.json();
+      setEmpathyMaps(prev => ({
+        ...prev,
+        [personaId]: data.empathyMap,
+      }));
+    } catch (err) {
+      console.error('Empathy map generation failed:', err);
+    } finally {
+      setGeneratingEmpathyFor(null);
+    }
+  }, [personas, chatHistories, featureInput.idea]);
 
   /** Handle clicking chat from persona detail panel */
   const handleStartChat = () => {
@@ -76,17 +119,26 @@ export function SimulationView() {
     selectPersona(personaId);
   };
 
+  /** Navigate to solo-chat mode (used by empathy panel empty state) */
+  const handleNavigateToChat = () => {
+    setMode('solo-chat');
+  };
+
   return (
-    <div className="h-screen flex flex-col bg-[#0a0a0a] text-white">
+    <div className="h-screen flex flex-col bg-transparent text-[var(--color-text)] pt-16">
+      <Header>
+        <SimulationToolbarTabs mode={mode} onModeChange={setMode} />
+      </Header>
       {/* Top toolbar with mode switcher */}
       <SimulationToolbar
         mode={mode}
         onModeChange={setMode}
         onReset={resetSimulation}
-        onGenerateInsights={requestInsights}
         isLoading={isLoading}
         hasConversations={hasConversations}
         featureIdea={featureInput.idea}
+        currentAgentCount={personas.length}
+        totalAgentCount={featureInput.agentCount || 10}
       />
 
       {/* Error display */}
@@ -117,7 +169,7 @@ export function SimulationView() {
 
             {/* Detail sidebar when a persona is selected */}
             {selectedPersona && (
-              <div className="w-[420px] border-l border-white/5 overflow-y-auto p-4 bg-[#0d0d0d]">
+              <div className="w-[420px] border-l border-[var(--color-border)] overflow-y-auto p-4 bg-[var(--color-header-bg)] backdrop-blur-md">
                 <PersonaDetailPanel
                   persona={selectedPersona}
                   index={selectedIndex}
@@ -135,7 +187,7 @@ export function SimulationView() {
         {mode === 'solo-chat' && (
           <>
             {/* Persona selector sidebar */}
-            <div className="w-[350px] border-r border-white/5 overflow-y-auto bg-[#0d0d0d] scrollbar-thin">
+            <div className="w-[350px] border-r border-[var(--color-border)] overflow-y-auto bg-[var(--color-header-bg)] backdrop-blur-md scrollbar-thin">
               <div className="p-4 space-y-2">
                 <div className="px-2 mb-4">
                   <p className="text-[10px] text-indigo-400 font-bold uppercase tracking-[0.2em] mb-1">
@@ -196,38 +248,20 @@ export function SimulationView() {
           </>
         )}
 
-        {/* ===================== FOCUS GROUP MODE ===================== */}
-        {mode === 'focus-group' && (
-          <div className="flex-1">
-            <FocusGroupPanel
-              personas={personas}
-              messages={focusGroupHistory}
-              onSubmitTopic={runFocusGroup}
-              isLoading={isLoading}
-            />
-          </div>
-        )}
 
-        {/* ===================== INSIGHTS MODE ===================== */}
-        {mode === 'insights' && (
-          <div className="flex-1">
-            <InsightsPanel
-              insights={insights}
-              isLoading={isLoading}
-              onGenerate={requestInsights}
-              hasConversations={hasConversations}
-              commonMap={commonEmpathyMap}
-            />
-          </div>
-        )}
 
         {/* ===================== EMPATHY MAPPING MODE ===================== */}
         {mode === 'empathy-mapping' && (
           <div className="flex-1">
             <EmpathyMappingPanel 
-              personas={personas} 
-              commonMap={commonEmpathyMap}
-              onCommonMapGenerated={setCommonEmpathyMap}
+              personas={personas}
+              chatHistories={chatHistories}
+              empathyMaps={empathyMaps}
+              onGenerateMap={handleGenerateEmpathyMap}
+              onApproveMap={handleApproveMap}
+              approvedPersonaIds={approvedPersonaIds}
+              generatingForPersonaId={generatingEmpathyFor}
+              onNavigateToChat={handleNavigateToChat}
             />
           </div>
         )}
@@ -235,7 +269,11 @@ export function SimulationView() {
         {/* ===================== PERSONAS (SYNTHETIC USERS) MODE ===================== */}
         {mode === 'personas' && (
           <div className="flex-1">
-            <SyntheticUserPanel personas={personas} />
+            <SyntheticUserPanel 
+              personas={personas} 
+              approvedPersonaIds={approvedPersonaIds}
+              onNavigateToEmpathy={() => setMode('empathy-mapping')}
+            />
           </div>
         )}
       </div>

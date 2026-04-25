@@ -51,6 +51,11 @@ model Persona {
   traits        Json     @default("{}")
   goals         Json     @default("[]")
   frustrations  Json     @default("[]")
+  role          String   @default("User")
+  responsibilities Json  @default("[]")
+  technicalInterests Json @default("[]")
+  background    String   @default("")
+  personality   String   @default("")
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   session       Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)

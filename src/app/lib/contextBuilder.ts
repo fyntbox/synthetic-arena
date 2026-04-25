@@ -20,7 +20,7 @@
 
 import { Persona } from './types';
 import { Memory } from '@prisma/client';
-import { getPersonaGuardrails, INSIGHT_SAFETY_PROMPT } from './moderation';
+import { getPersonaGuardrails } from './moderation';
 
 // ============================================
 // Types
@@ -107,77 +107,7 @@ export function buildChatContext(params: {
   ];
 }
 
-/**
- * Builds a complete context array for a focus group persona.
- * Includes awareness of other participants + their prior responses.
- */
-export function buildFocusGroupContext(params: {
-  persona: Persona;
-  allPersonas: Array<{ name: string; archetype: string }>;
-  memory: Memory[];
-  seeds?: any[];
-  topic: string;
-  featureIdea: string;
-  previousResponses: Array<{ personaName: string; content: string }>;
-  config?: Partial<ContextConfig>;
-}): ContextMessage[] {
-  const cfg = { ...DEFAULT_CONFIG, ...params.config };
-  const { persona, allPersonas, memory, seeds, topic, featureIdea, previousResponses } = params;
 
-  // 1. System prompt with group context
-  const systemContent = buildFocusGroupSystemPrompt(
-    persona, allPersonas, featureIdea, memory, seeds, cfg
-  );
-
-  const messages: ContextMessage[] = [
-    { role: 'system', content: systemContent },
-  ];
-
-  // 2. Other personas' responses (as "user" messages from their perspective)
-  for (const resp of previousResponses) {
-    messages.push({
-      role: 'user',
-      content: `[${resp.personaName} said]: ${resp.content}`,
-    });
-  }
-
-  // 3. The current topic prompt
-  messages.push({
-    role: 'user',
-    content: `[Moderator asks the group]: ${topic}\n\nPlease respond as ${persona.name}. Share your honest thoughts and reactions.`,
-  });
-
-  return messages;
-}
-
-/**
- * Builds a context for the insights generation (analysis) route.
- * Includes the insight safety rules for directional framing.
- */
-export function buildInsightContext(params: {
-  featureIdea: string;
-  conversationSummary: string;
-  personas: Array<{ name: string; archetype: string }>;
-}): ContextMessage[] {
-  const { featureIdea, conversationSummary, personas } = params;
-
-  const systemContent = `You are an expert UX researcher analyzing user interview data. Extract structured insights and return valid JSON only. No markdown formatting or code blocks.
-
-${INSIGHT_SAFETY_PROMPT}`;
-
-  const userContent = `Analyze the following user research conversations about the product/feature: "${featureIdea}"
-
-Participants:
-${personas.map(p => `- ${p.name} (${p.archetype})`).join('\n')}
-
-CONVERSATION DATA:
-${conversationSummary}`;
-
-  return [
-    { role: 'system', content: systemContent },
-    { role: 'user', content: userContent },
-  ];
-}
 
 // ============================================
 // Internal Helpers
@@ -264,71 +194,6 @@ RELIABILITY & CONSISTENCY RULES:
   return parts.join('\n\n');
 }
 
-/**
- * Constructs the system prompt for focus group participants.
- */
-function buildFocusGroupSystemPrompt(
-  persona: Persona,
-  allPersonas: Array<{ name: string; archetype: string }>,
-  featureIdea: string,
-  memory: Memory[],
-  seeds: any[] | undefined,
-  config: ContextConfig
-): string {
-  const parts: string[] = [];
-
-  // 1. Guardrails
-  if (config.includeGuardrails) {
-    parts.push(getPersonaGuardrails(persona.name));
-  }
-
-  // 2. Persona + group context
-  parts.push(`You are ${persona.name}, a ${persona.age}-year-old ${persona.archetype}, participating in a focus group discussion.
-
-BACKGROUND: ${persona.background}
-PERSONALITY: ${persona.personality}
-TECH COMFORT: ${persona.techComfort}/10
-
-GOALS: ${persona.goals.join(', ')}
-FRUSTRATIONS: ${persona.frustrations.join(', ')}
-BEHAVIORAL BIASES: ${persona.behavioralBiases.join(', ')}
-
-OTHER PARTICIPANTS: ${allPersonas.filter(p => p.name !== persona.name).map(p => `${p.name} (${p.archetype})`).join(', ')}`);
-
-  // 3. Memory
-  const memoryBlock = formatMemoryBlock(memory, config.maxMemoryPerCategory);
-  if (memoryBlock) {
-    parts.push(memoryBlock);
-  }
-
-  // 3.5. Reality Seeds (Background Context)
-  if (seeds && seeds.length > 0) {
-    parts.push(`REAL-WORLD SIGNALS (Background Context):
-${seeds.map(s => `- ${s.content}`).join('\n')}
-
-Note: Do not treat these as absolute facts, but use them as guidance for behavioral patterns and pain points.`);
-  }
-
-  // 4. Product context (Grounding Layer)
-  parts.push(buildGroundingContext(featureIdea));
-
-  // 5. Group rules & Reliability Rules (Humanized)
-  parts.push(`FOCUS GROUP RULES:
-${HUMANIZED_INSTRUCTIONS}
-- If others have already spoken, you may AGREE, DISAGREE, or build on their points.
-- Stay in character as ${persona.name} but keep it conversational.
-
-RELIABILITY & CONSISTENCY RULES:
-- Stay consistent with: your personality, your preferences, and your past opinions. If your answer contradicts earlier views, explain why.
-- If you do not have enough information, say so. Do not make up details.
-- Base your response on the described feature.
-- IMPORTANT: You MUST append a JSON block at the very end of your response indicating your confidence. Format EXACTLY like this:
-\`\`\`json
-{ "confidence": "Low" | "Medium" | "High" }
-\`\`\``);
-
-  return parts.join('\n\n');
-}
 
 /**
  * Formats memory entries into a prompt-injectable block.

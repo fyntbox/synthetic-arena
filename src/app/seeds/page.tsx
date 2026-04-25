@@ -84,7 +84,7 @@ export default function SeedsPage() {
     <div className="max-w-6xl mx-auto p-8 space-y-8">
       <header>
         <h1 className="text-3xl font-bold mb-2 text-white">Reality Seeds Control Center</h1>
-        <p className="text-gray-400">Manage real-world behavioral insights injected into simulations.</p>
+        <p className="text-gray-400">Manage real-world behavioral data injected into simulations.</p>
       </header>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -107,7 +107,7 @@ export default function SeedsPage() {
                 value={uploadText}
                 onChange={e => setUploadText(e.target.value)}
                 className="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 text-white h-32"
-                placeholder="Paste interview notes, feedback, or text to extract insights from..."
+                placeholder="Paste interview notes, feedback, or text to extract reality seeds from..."
               />
             </div>
             <button 
@@ -115,7 +115,7 @@ export default function SeedsPage() {
               disabled={isUploading || !uploadText}
               className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium py-2 rounded-lg transition-colors"
             >
-              {isUploading ? 'Extracting Insights...' : 'Upload & Extract Seeds'}
+              {isUploading ? 'Extracting Seeds...' : 'Upload & Extract Seeds'}
             </button>
           </div>
         </div>
