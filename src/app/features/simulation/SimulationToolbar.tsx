@@ -14,10 +14,12 @@ import {
   UserCircle, 
   Brain, 
   BarChart3, 
+  ArrowLeft,
   RefreshCw,
   Sparkles,
   Search
 } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 interface SimulationToolbarProps {
   mode: SimulationMode;
@@ -47,22 +49,31 @@ export function SimulationToolbarTabs({
   onModeChange: (mode: SimulationMode) => void;
 }) {
   return (
-    <div className="flex items-center gap-1 bg-white/5 rounded-xl p-1 border border-white/5">
+    <div className="flex items-center gap-1 bg-(--color-surface) rounded-[6px] p-1 border border-(--color-border) relative">
       {MODES.map((m) => (
         <button
           key={m.id}
           onClick={() => onModeChange(m.id)}
           className={`
-            flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200
+            relative flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-semibold transition-colors duration-300 z-10
             ${mode === m.id
-              ? 'bg-white/10 text-white shadow-sm'
-              : 'text-white/40 hover:text-white/60 hover:bg-white/5'
+              ? 'text-(--color-bg)'
+              : 'text-(--color-text-muted) hover:text-(--color-text)'
             }
           `}
           title={m.description}
         >
-          <span>{m.icon}</span>
-          <span className="hidden sm:inline">{m.label}</span>
+          {mode === m.id && (
+            <motion.div
+              layoutId="active-pill"
+              className="absolute inset-0 bg-(--color-primary) rounded-[4px]"
+              transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+            />
+          )}
+          <span className="relative z-10 flex items-center gap-1.5">
+            {m.icon}
+            <span className="hidden sm:inline">{m.label}</span>
+          </span>
         </button>
       ))}
     </div>
@@ -80,28 +91,27 @@ export function SimulationToolbar({
   totalAgentCount,
 }: SimulationToolbarProps) {
   return (
-    <div className="flex items-center justify-between px-4 py-3 border-b border-white/5 bg-white/[0.02]">
+    <div className="flex items-center justify-between px-4 py-3 border-b border-(--color-border) bg-(--color-bg)">
       {/* Left: Feature idea label + reset */}
       <div className="flex items-center gap-3 min-w-0">
+        <button
+          onClick={onReset}
+          className="text-xs text-(--color-text-muted) hover:text-(--color-text) transition-all px-3 py-1.5 rounded-[6px] hover:bg-(--color-surface) border border-(--color-border) flex items-center gap-2 shrink-0 font-bold"
+          title="Return to landing page"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Back</span>
+        </button>
         <div className="flex items-center gap-2 min-w-0">
-          <Brain className="w-5 h-5 text-indigo-400" />
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-white truncate max-w-[200px] sm:max-w-[300px]">
+            <h2 className="text-sm font-bold text-(--color-text) truncate max-w-[200px] sm:max-w-[300px]">
               {featureIdea}
             </h2>
-            <p className="text-[10px] text-white/30">
-              Simulation Active • <span className={currentAgentCount < totalAgentCount ? "text-indigo-400" : ""}>{currentAgentCount}/{totalAgentCount} Agents Loaded</span>
+            <p className="text-[10px] text-(--color-text-muted) font-medium">
+              Simulation Active • <span className={currentAgentCount < totalAgentCount ? "text-(--color-primary) font-bold" : ""}>{currentAgentCount}/{totalAgentCount} Agents Loaded</span>
             </p>
           </div>
         </div>
-        <button
-          onClick={onReset}
-          className="text-xs text-white/40 hover:text-white/70 transition-colors px-2 py-1.5 rounded-lg hover:bg-white/5 flex items-center gap-1.5 flex-shrink-0"
-          title="Start new simulation"
-        >
-          <RefreshCw className="w-3 h-3" />
-          <span>New</span>
-        </button>
       </div>
 
       <div className="flex items-center gap-2">

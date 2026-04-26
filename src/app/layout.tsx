@@ -24,7 +24,7 @@ const inter = Inter({
 
 // SEO metadata
 export const metadata: Metadata = {
-  title: 'Synthetic Arena | Multi-Agent UX Simulator',
+  title: 'Synthetic Experience | Multi-Agent UX Simulator',
   description:
     'Simulate user research with AI-generated personas and conduct virtual interviews — all powered by AI.',
   keywords: ['UX research', 'AI personas', 'user interviews', 'product design'],

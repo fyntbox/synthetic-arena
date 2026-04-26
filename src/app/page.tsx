@@ -12,7 +12,6 @@ import { useSimulation } from './hooks/useSimulation';
 import { FeatureInputForm } from './features/persona/FeatureInputForm';
 import { SimulationView } from './features/simulation/SimulationView';
 import { SimulationHistory } from './features/simulation/SimulationHistory';
-import { GenerationModal } from './components/ui/GenerationModal';
 import { ErrorBanner } from './components/ui/ErrorBanner';
 import { Header } from './components/ui/Header';
 
@@ -26,42 +25,48 @@ export default function Home() {
     loadSimulation,
     deleteSimulation,
     resetSimulation,
+    targetAgentCount,
   } = useSimulation();
 
-  // Show the simulation workspace once personas are generated
-  if (currentSimulation) {
-    return <SimulationView />;
-  }
-
-  // Show feature input form (landing state)
   return (
-    <main className="min-h-screen bg-mesh pt-16 pb-20">
-      <Header />
-      {/* Error banner */}
-      {error && (
-        <div className="fixed top-0 left-0 right-0 z-40">
-          <ErrorBanner message={error} />
-        </div>
+    <>
+      {/* Show the simulation workspace once personas are generated */}
+      {currentSimulation ? (
+        <SimulationView />
+      ) : (
+        <main className="min-h-screen bg-mesh pt-16 pb-20">
+          <Header />
+          {/* Error banner */}
+          {error && (
+            <div className="fixed top-0 left-0 right-0 z-40">
+              <ErrorBanner message={error} />
+            </div>
+          )}
+
+          {/* Feature input form — the main landing experience */}
+          <div className="relative z-10">
+            <FeatureInputForm
+              onSubmit={createSimulation}
+              isLoading={isLoading}
+            />
+          </div>
+
+          {/* Sub-divider for history */}
+          {pastSimulations.length > 0 && (
+            <div className="w-full max-w-7xl mx-auto px-4 mt-8">
+              <div className="h-px w-full bg-gradient-to-r from-transparent via-black/5 dark:via-white/5 to-transparent" />
+            </div>
+          )}
+
+          {/* History section — appears below the console */}
+          <SimulationHistory 
+            simulations={pastSimulations}
+            onSelect={loadSimulation}
+            onDelete={deleteSimulation}
+          />
+        </main>
       )}
 
-      {/* Feature input form — the main landing experience */}
-      <FeatureInputForm
-        onSubmit={createSimulation}
-        isLoading={isLoading}
-      />
-
-      {/* History section — appears below the console */}
-      <SimulationHistory 
-        simulations={pastSimulations}
-        onSelect={loadSimulation}
-        onDelete={deleteSimulation}
-      />
-
-      {/* High-fidelity loading modal — forced to top-most stacking context */}
-      <GenerationModal 
-        isOpen={isLoading} 
-        onCancel={resetSimulation}
-      />
-    </main>
+    </>
   );
 }

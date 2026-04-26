@@ -4,13 +4,13 @@ import { getPrisma } from '../../../lib/prisma';
 export async function POST(request: NextRequest) {
   try {
     const prisma = getPrisma();
-    const { session_id } = await request.json();
+    const { session_id, featureInput } = await request.json();
 
     if (!session_id) {
       return NextResponse.json({ error: 'Missing session_id' }, { status: 400 });
     }
 
-    // 1. Fetch 50 personas (or however many exist for this session)
+    // 1. Fetch personas (up to 50)
     const personas = await prisma.persona.findMany({
       where: { sessionId: session_id },
       take: 50,
@@ -21,11 +21,12 @@ export async function POST(request: NextRequest) {
     }
 
     // 2. Create simulation
-    const simulation = await prisma.simulation.create({
+    const simulation = await (prisma.simulation as any).create({
       data: {
         sessionId: session_id,
         mode: 'multi_agent',
-        status: 'active',
+        status: 'ready',
+        featureInput: featureInput || {},
         config: {
           maxTurns: 5,
         },

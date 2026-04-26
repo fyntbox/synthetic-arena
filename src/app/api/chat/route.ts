@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
           'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
           'Content-Type': 'application/json',
           'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
-          'X-Title': 'Synthetic Arena - Chat',
+          'X-Title': 'Synthetic Experience - Chat',
         },
         body: JSON.stringify({
           model: OPENROUTER_MODEL,

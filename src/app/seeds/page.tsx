@@ -88,7 +88,7 @@ export default function SeedsPage() {
       </header>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        <div className="col-span-1 bg-gray-900 rounded-xl p-6 border border-gray-800">
+        <div className="col-span-1 bg-gray-900 rounded-[6px] p-6 border border-gray-800">
           <h2 className="text-xl font-semibold mb-4 text-white">Upload New Data</h2>
           <div className="space-y-4">
             <div>
@@ -97,7 +97,7 @@ export default function SeedsPage() {
                 type="text" 
                 value={uploadSource}
                 onChange={e => setUploadSource(e.target.value)}
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 text-white" 
+                className="w-full bg-gray-800 border border-gray-700 rounded-[6px] p-2 text-white" 
                 placeholder="Optional source..."
               />
             </div>
@@ -106,14 +106,14 @@ export default function SeedsPage() {
               <textarea 
                 value={uploadText}
                 onChange={e => setUploadText(e.target.value)}
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg p-2 text-white h-32"
+                className="w-full bg-gray-800 border border-gray-700 rounded-[6px] p-2 text-white h-32"
                 placeholder="Paste interview notes, feedback, or text to extract reality seeds from..."
               />
             </div>
             <button 
               onClick={handleUpload}
               disabled={isUploading || !uploadText}
-              className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium py-2 rounded-lg transition-colors"
+              className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-medium py-2 rounded-[6px] transition-colors"
             >
               {isUploading ? 'Extracting Seeds...' : 'Upload & Extract Seeds'}
             </button>
@@ -124,13 +124,13 @@ export default function SeedsPage() {
           <h2 className="text-xl font-semibold text-white">Extracted Seeds ({seeds.length})</h2>
           
           {seeds.length === 0 ? (
-            <div className="bg-gray-900 border border-gray-800 rounded-xl p-8 text-center text-gray-500">
+            <div className="bg-gray-900 border border-gray-800 rounded-[6px] p-8 text-center text-gray-500">
               No seeds extracted yet. Upload some data to begin.
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4">
               {seeds.map((seed) => (
-                <div key={seed.id} className={`bg-gray-900 border rounded-xl p-5 transition-colors ${seed.weight > 0 ? 'border-gray-700' : 'border-gray-800 opacity-50'}`}>
+                <div key={seed.id} className={`bg-gray-900 border rounded-[6px] p-5 transition-colors ${seed.weight > 0 ? 'border-gray-700' : 'border-gray-800 opacity-50'}`}>
                   <div className="flex justify-between items-start gap-4">
                     <p className="text-white text-sm leading-relaxed">{seed.content}</p>
                     <div className="flex flex-col gap-2 shrink-0">
@@ -147,7 +147,7 @@ export default function SeedsPage() {
                   </div>
                   
                   <div className="flex flex-wrap gap-2 mt-4">
-                    <span className="px-2 py-1 bg-gray-800 text-gray-400 rounded text-xs font-mono">
+                    <span className="px-2 py-1 bg-gray-800 text-gray-400 rounded text-xs font-sans">
                       Q-Score: {((seed.qualityScore || 0) * 100).toFixed(0)}%
                     </span>
                     {seed.domain && (

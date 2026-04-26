@@ -12,6 +12,7 @@ import {
   getClientIdentifier,
 } from '../../lib/moderation';
 import { startLLMTracking } from '../../lib/observability';
+import { prisma } from '../../lib/prisma';
 
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
 const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.1-8b-instruct:free';
@@ -91,7 +92,7 @@ Respond with ONLY the JSON object, no other text.`;
         'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
-        'X-Title': 'Synthetic Arena - Empathy Map',
+        'X-Title': 'Synthetic Experience - Empathy Map',
       },
       body: JSON.stringify({
         model: OPENROUTER_MODEL,
@@ -133,6 +134,20 @@ Respond with ONLY the JSON object, no other text.`;
 
     // Parse the empathy map JSON
     const empathyMap = parseEmpathyMapResponse(content);
+
+    // Persist to database
+    try {
+      await prisma.persona.update({
+        where: { id: persona.id },
+        data: {
+          empathyMap: empathyMap as any,
+          isVerified: true
+        }
+      });
+    } catch (dbError) {
+      console.error('Failed to update persona empathy map in DB:', dbError);
+      // We still return the empathy map to the UI even if DB update fails
+    }
 
     return NextResponse.json({ empathyMap, personaId: persona.id });
   } catch (error) {

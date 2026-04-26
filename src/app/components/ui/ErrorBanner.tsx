@@ -16,7 +16,7 @@ export function ErrorBanner({ message, onDismiss }: ErrorBannerProps) {
   if (!message) return null;
 
   return (
-    <div className="animate-slideDown mx-4 mt-4 flex items-start gap-3 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 backdrop-blur-sm">
+    <div className="animate-slideDown mx-4 mt-4 flex items-start gap-3 rounded-[6px] border border-red-500/20 bg-red-500/10 px-4 py-3 backdrop-blur-sm">
       {/* Error icon */}
       <span className="mt-0.5 text-red-400">⚠️</span>
       <div className="flex-1">

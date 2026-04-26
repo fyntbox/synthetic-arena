@@ -30,6 +30,7 @@ import { generatePersonas, sendChatMessage } from "../lib/api";
 
 type Action =
   | { type: "SET_LOADING"; payload: boolean }
+  | { type: "SET_CHATTING"; payload: boolean }
   | { type: "SET_ERROR"; payload: string | null }
   | { type: "SET_SIMULATION"; payload: Simulation }
   | { type: "SET_MODE"; payload: SimulationMode }
@@ -42,6 +43,7 @@ type Action =
   | { type: "SET_SIMULATION_STATUS"; payload: Simulation["status"] }
   | { type: "SET_PAST_SIMULATIONS"; payload: Simulation[] }
   | { type: "DELETE_SIMULATION"; payload: string }
+  | { type: "SET_TARGET_COUNT"; payload: number }
   | { type: "RESET" };
 
 const initialState: AppState = {
@@ -50,7 +52,9 @@ const initialState: AppState = {
   selectedPersonaId: null,
   mode: "graph",
   isLoading: false,
+  isChatting: false,
   error: null,
+  targetAgentCount: 0,
 };
 
 // ============================================
@@ -60,11 +64,25 @@ const initialState: AppState = {
 function simulationReducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case "SET_LOADING":
-      return { ...state, isLoading: action.payload, error: null };
+      return { ...state, isLoading: action.payload };
+    case "SET_CHATTING":
+      return { ...state, isChatting: action.payload };
     case "SET_ERROR":
-      return { ...state, error: action.payload, isLoading: false };
-    case "SET_SIMULATION":
-      return { ...state, currentSimulation: action.payload, isLoading: false };
+      return { ...state, error: action.payload };
+    case "SET_SIMULATION": {
+      const newSimulation = action.payload;
+      // Also update history whenever we set a new current simulation
+      const updatedHistory = [
+        newSimulation,
+        ...state.pastSimulations.filter((s) => s.id !== newSimulation.id),
+      ].slice(0, 20);
+      return { 
+        ...state, 
+        currentSimulation: newSimulation, 
+        pastSimulations: updatedHistory,
+        isLoading: false 
+      };
+    }
     case "SET_MODE":
       return { ...state, mode: action.payload };
     case "SELECT_PERSONA":
@@ -74,35 +92,49 @@ function simulationReducer(state: AppState, action: Action): AppState {
       const { personaId, message } = action.payload;
       const existingMessages =
         state.currentSimulation.chatHistories[personaId] || [];
+      
+      const updatedSimulation = {
+        ...state.currentSimulation,
+        chatHistories: {
+          ...state.currentSimulation.chatHistories,
+          [personaId]: [...existingMessages, message],
+        },
+      };
+
       return {
         ...state,
-        currentSimulation: {
-          ...state.currentSimulation,
-          chatHistories: {
-            ...state.currentSimulation.chatHistories,
-            [personaId]: [...existingMessages, message],
-          },
-        },
+        currentSimulation: updatedSimulation,
+        pastSimulations: state.pastSimulations.map(s => 
+          s.id === updatedSimulation.id ? updatedSimulation : s
+        )
       };
     }
     case "ADD_PERSONAS": {
       if (!state.currentSimulation) return state;
+      const updatedSimulation = {
+        ...state.currentSimulation,
+        personas: [...state.currentSimulation.personas, ...action.payload],
+      };
       return {
         ...state,
-        currentSimulation: {
-          ...state.currentSimulation,
-          personas: [...state.currentSimulation.personas, ...action.payload],
-        },
+        currentSimulation: updatedSimulation,
+        pastSimulations: state.pastSimulations.map(s => 
+          s.id === updatedSimulation.id ? updatedSimulation : s
+        )
       };
     }
     case "SET_SIMULATION_STATUS": {
       if (!state.currentSimulation) return state;
+      const updatedSimulation = {
+        ...state.currentSimulation,
+        status: action.payload,
+      };
       return {
         ...state,
-        currentSimulation: {
-          ...state.currentSimulation,
-          status: action.payload,
-        },
+        currentSimulation: updatedSimulation,
+        pastSimulations: state.pastSimulations.map(s => 
+          s.id === updatedSimulation.id ? updatedSimulation : s
+        )
       };
     }
     case "SET_PAST_SIMULATIONS":
@@ -114,8 +146,13 @@ function simulationReducer(state: AppState, action: Action): AppState {
           (s) => s.id !== action.payload,
         ),
       };
+    case "SET_TARGET_COUNT":
+      return { ...state, targetAgentCount: action.payload };
     case "RESET":
-      return { ...initialState, pastSimulations: state.pastSimulations };
+      return { 
+        ...initialState, 
+        pastSimulations: state.pastSimulations 
+      };
     default:
       return state;
   }
@@ -145,27 +182,84 @@ const SimulationContext = createContext<SimulationContextType | null>(null);
 
 export function SimulationProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(simulationReducer, initialState);
+  const hasInitialized = React.useRef(false);
 
-  // Load past simulations from localStorage on mount
+  // Load past simulations from DB (and localStorage as fallback) on mount
   React.useEffect(() => {
-    const saved = localStorage.getItem("sa_past_simulations");
-    if (saved) {
+    const loadFromDB = async () => {
       try {
-        const parsed = JSON.parse(saved);
-        dispatch({ type: "SET_PAST_SIMULATIONS", payload: parsed });
+        const response = await fetch('/api/simulations');
+        if (response.ok) {
+          const data = await response.json();
+          if (data.simulations && data.simulations.length > 0) {
+            dispatch({ type: "SET_PAST_SIMULATIONS", payload: data.simulations });
+            hasInitialized.current = true;
+            return;
+          }
+        }
       } catch (err) {
-        console.error("Failed to parse past simulations", err);
+        console.warn("Failed to fetch simulations from DB, falling back to localStorage", err);
       }
-    }
+
+      // Fallback to localStorage if DB fetch fails or is empty
+      const saved = localStorage.getItem("sa_past_simulations");
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          dispatch({ type: "SET_PAST_SIMULATIONS", payload: parsed });
+        } catch (err) {
+          console.error("Failed to parse past simulations", err);
+        }
+      }
+      hasInitialized.current = true;
+    };
+
+    loadFromDB();
   }, []);
 
-  // Sync past simulations to localStorage whenever they change
+  // Persist past simulations to localStorage
   React.useEffect(() => {
-    localStorage.setItem(
-      "sa_past_simulations",
-      JSON.stringify(state.pastSimulations),
-    );
+    if (state.pastSimulations.length > 0) {
+      localStorage.setItem("sa_past_simulations", JSON.stringify(state.pastSimulations));
+    }
   }, [state.pastSimulations]);
+
+  // Persist active simulation state (ID, mode, selected persona)
+  React.useEffect(() => {
+    if (state.currentSimulation?.id) {
+      localStorage.setItem("sa_active_sim_id", state.currentSimulation.id);
+      localStorage.setItem("sa_active_mode", state.mode);
+      if (state.selectedPersonaId) {
+        localStorage.setItem("sa_active_persona_id", state.selectedPersonaId);
+      } else {
+        localStorage.removeItem("sa_active_persona_id");
+      }
+    } else {
+      localStorage.removeItem("sa_active_sim_id");
+      localStorage.removeItem("sa_active_mode");
+      localStorage.removeItem("sa_active_persona_id");
+    }
+  }, [state.currentSimulation?.id, state.mode, state.selectedPersonaId]);
+
+  // Restore active simulation on initial load
+  React.useEffect(() => {
+    if (hasInitialized.current && state.pastSimulations.length > 0 && !state.currentSimulation) {
+      const activeId = localStorage.getItem("sa_active_sim_id");
+      if (activeId) {
+        const activeSim = state.pastSimulations.find(s => s.id === activeId);
+        if (activeSim) {
+          dispatch({ type: "SET_SIMULATION", payload: activeSim });
+          
+          const savedMode = localStorage.getItem("sa_active_mode") as SimulationMode;
+          if (savedMode) dispatch({ type: "SET_MODE", payload: savedMode });
+          
+          const savedPersonaId = localStorage.getItem("sa_active_persona_id");
+          if (savedPersonaId) dispatch({ type: "SELECT_PERSONA", payload: savedPersonaId });
+        }
+      }
+    }
+  }, [state.pastSimulations, state.currentSimulation]);
+
 
   /**
    * Creates a new simulation by generating AI personas
@@ -173,11 +267,28 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
    */
   const createSimulation = useCallback(
     async (featureInput: FeatureInput) => {
+      console.log("[SIM] createSimulation started", featureInput);
+      const totalAgents = featureInput.agentCount || 10;
+      dispatch({ type: "SET_TARGET_COUNT", payload: totalAgents });
       dispatch({ type: "SET_LOADING", payload: true });
       dispatch({ type: "SET_ERROR", payload: null });
 
       try {
-        const totalAgents = featureInput.agentCount || 10;
+        const tempId = uuidv4();
+        
+        // Phase 0: Create a placeholder simulation immediately so it shows up in history
+        const initialSimulation: Simulation = {
+          id: tempId,
+          featureInput,
+          personas: [],
+          chatHistories: {},
+          createdAt: new Date().toISOString(),
+          status: "generating",
+        };
+        
+        dispatch({ type: "SET_SIMULATION", payload: initialSimulation });
+        
+        console.log("[SIM] Phase 1 starting");
         const initialBatch = Math.min(totalAgents, 10);
 
         // Phase 1: Generate the first batch of agents quickly
@@ -190,68 +301,65 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
         const initResponse = await fetch("/api/simulation/init", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ session_id: sessionId }),
+          body: JSON.stringify({ 
+            session_id: sessionId,
+            featureInput 
+          }),
         });
 
-        let simId = sessionId || uuidv4();
+        let simId = sessionId || tempId;
         if (initResponse.ok) {
           const initData = await initResponse.json();
           simId = initData.simulation_id;
         }
 
-        // Build the simulation object with initial personas
+        // Update the simulation object with real ID and initial personas
         const simulation: Simulation = {
           id: simId,
           sessionId: sessionId,
           featureInput,
           personas: initialPersonas,
           chatHistories: {},
-          createdAt: new Date().toISOString(),
-          status: "ready",
+          createdAt: initialSimulation.createdAt,
+          status: totalAgents > initialPersonas.length ? "generating" : "ready",
         };
 
         dispatch({ type: "SET_SIMULATION", payload: simulation });
         dispatch({ type: "SET_MODE", payload: "graph" });
 
-        // Add to past simulations list immediately
-        dispatch({
-          type: "SET_PAST_SIMULATIONS",
-          payload: [
-            simulation,
-            ...state.pastSimulations.filter((s) => s.id !== simulation.id),
-          ].slice(0, 10),
-        });
-
-        // Phase 2: Generate remaining agents in background batches (if needed)
-        let remaining = totalAgents - initialBatch;
+        // Phase 2: Generate remaining agents in background batches
         let allPersonas = [...initialPersonas];
-
-        while (remaining > 0) {
-          const batchSize = Math.min(remaining, 20);
+        
+        while (allPersonas.length < totalAgents) {
+          const needed = totalAgents - allPersonas.length;
+          const batchSize = Math.min(needed, 10);
+          
           try {
             const { personas: batchPersonas } = await generatePersonas(
               featureInput,
               batchSize,
             );
+            
+            if (batchPersonas.length === 0) {
+              console.error("[SIM] LLM returned 0 personas in batch. Aborting to avoid infinite loop.");
+              break;
+            }
+
             allPersonas = [...allPersonas, ...batchPersonas];
             dispatch({ type: "ADD_PERSONAS", payload: batchPersonas });
-
-            // Update the simulation in history with new personas
-            dispatch({
-              type: "SET_PAST_SIMULATIONS",
-              payload: state.pastSimulations.map((s) =>
-                s.id === simulation.id ? { ...s, personas: allPersonas } : s,
-              ),
-            });
           } catch (batchError) {
             console.warn(
               "[SIM] Background batch failed, continuing:",
               batchError,
             );
+            // Wait a bit before retrying if there was an error
+            await new Promise(resolve => setTimeout(resolve, 2000));
           }
-          remaining -= batchSize;
         }
+        dispatch({ type: "SET_SIMULATION_STATUS", payload: "ready" });
+        dispatch({ type: "SET_LOADING", payload: false });
       } catch (error) {
+        dispatch({ type: "SET_LOADING", payload: false });
         dispatch({
           type: "SET_ERROR",
           payload:
@@ -309,7 +417,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
         type: "ADD_CHAT_MESSAGE",
         payload: { personaId, message: userMessage },
       });
-      dispatch({ type: "SET_LOADING", payload: true });
+      dispatch({ type: "SET_CHATTING", payload: true });
 
       try {
         // Get current message history for context
@@ -337,8 +445,9 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
           type: "ADD_CHAT_MESSAGE",
           payload: { personaId, message: assistantMessage },
         });
-        dispatch({ type: "SET_LOADING", payload: false });
+        dispatch({ type: "SET_CHATTING", payload: false });
       } catch (error) {
+        dispatch({ type: "SET_CHATTING", payload: false });
         dispatch({
           type: "SET_ERROR",
           payload:

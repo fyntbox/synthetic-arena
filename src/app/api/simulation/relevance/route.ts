@@ -62,7 +62,20 @@ Example: [{"persona_id": "123", "score": 0.9}]`;
     return NextResponse.json({ scores });
   } catch (error) {
     console.error('Relevance API Error:', error);
-    // Fallback: synthetically generate random/heuristic scores
-    return NextResponse.json({ error: 'Failed to score' }, { status: 500 });
+    
+    // Fallback: Generate heuristic scores based on persona IDs to ensure consistency
+    // This prevents the frontend from crashing if OpenRouter is down
+    const { personas } = await request.json().catch(() => ({ personas: [] })) as { personas: Persona[] };
+    
+    const fallbackScores = (personas || []).map(p => ({
+      persona_id: p.id,
+      // Heuristic: Deterministic "random" score between 0.3 and 0.9 based on ID length/chars
+      score: 0.3 + (Math.abs(p.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0)) % 60) / 100
+    }));
+
+    return NextResponse.json({ 
+      scores: fallbackScores, 
+      warning: 'LLM failed, using heuristic fallback' 
+    });
   }
 }

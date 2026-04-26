@@ -12,12 +12,12 @@ import { Handle, Position } from '@xyflow/react';
 import { NodeState } from '../../lib/types';
 
 export const ENTITY_COLORS: Record<string, string> = {
-  persona: '#4F46E5',   // blue
-  expert: '#EF4444',    // red
-  product: '#8B5CF6',   // purple
-  company: '#F97316',   // orange
-  signal: '#10B981',   // green
-  default: '#6B7280'
+  persona: 'var(--color-text)',
+  expert: 'var(--color-text-secondary)',
+  product: 'var(--color-primary)',
+  company: 'var(--color-text-muted)',
+  signal: 'var(--color-border)',
+  default: 'var(--color-border)'
 };
 
 interface GraphNodeData {
@@ -45,10 +45,10 @@ function PersonaNodeComponent({ data }: PersonaNodeProps) {
   return (
     <div className="flex flex-col items-center justify-center pointer-events-none group relative">
       <div 
-        className={`flex flex-col items-center justify-center rounded-full bg-[var(--color-surface)] backdrop-blur-md overflow-hidden border-2 transition-all duration-300 group-hover:scale-110 pointer-events-auto cursor-pointer ${isSpeaking ? 'animate-pulse' : ''}`}
+        className={`flex flex-col items-center justify-center rounded-full bg-(--color-surface) backdrop-blur-md overflow-hidden border-2 transition-all duration-300 group-hover:scale-110 pointer-events-auto cursor-pointer ${isSpeaking ? 'animate-pulse' : ''}`}
         style={{
-          width: 50, 
-          height: 50,
+          width: 35, 
+          height: 35,
           borderColor: color,
           boxShadow: isSelected ? `0 0 20px ${color}80` : `0 0 10px ${color}40`,
           opacity: isInactive ? 0.3 : 1
@@ -57,7 +57,7 @@ function PersonaNodeComponent({ data }: PersonaNodeProps) {
         <img src={`https://i.pravatar.cc/150?u=${id}`} alt="" className="w-full h-full object-cover" />
 
         {/* Tooltip on hover */}
-        <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-[var(--color-card-bg)] border border-[var(--color-border)] shadow-xl px-2 py-1 rounded text-[10px] text-[var(--color-text)] whitespace-nowrap z-50">
+        <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-(--color-card-bg) border border-(--color-border) shadow-xl px-2 py-1 rounded text-[10px] text-(--color-text) whitespace-nowrap z-50">
           {label}
         </div>
 
@@ -65,11 +65,14 @@ function PersonaNodeComponent({ data }: PersonaNodeProps) {
         <Handle type="target" position={Position.Top} style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)', opacity: 0, width: 1, height: 1, border: 0 }} />
         <Handle type="source" position={Position.Bottom} style={{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)', opacity: 0, width: 1, height: 1, border: 0 }} />
       </div>
-      <div 
-        className="mt-1 text-[10px] text-[var(--color-text-secondary)] font-medium whitespace-nowrap text-center max-w-[80px] truncate"
-      >
-        {label}
-      </div>
+      {/* Label - only shown when selected */}
+      {isSelected && (
+        <div 
+          className="mt-2 px-2 py-0.5 rounded-md bg-(--color-surface) border border-(--color-border) text-[9px] text-(--color-text) font-bold whitespace-nowrap text-center max-w-[100px] truncate shadow-lg animate-fadeIn"
+        >
+          {label}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,5 @@
 'use client';
-
+ 
 import React from 'react';
 import { Simulation } from '../../lib/types';
 import { GlassCard } from '../../components/ui/GlassCard';
@@ -7,114 +7,210 @@ import {
   History, 
   Trash2, 
   ArrowRight, 
-  Brain, 
   Users, 
   Calendar,
-  MessageSquare
+  MessageSquare,
+  Sparkles,
+  Clock,
+  MoreHorizontal,
+  Dumbbell,
+  Wallet,
+  PawPrint,
+  ChevronDown,
+  Filter,
+  Search,
+  Check
 } from 'lucide-react';
-
+ 
 interface SimulationHistoryProps {
   simulations: Simulation[];
   onSelect: (simulation: Simulation) => void;
   onDelete: (id: string) => void;
 }
 
+
+ 
 export function SimulationHistory({ simulations, onSelect, onDelete }: SimulationHistoryProps) {
-  if (simulations.length === 0) return null;
+  const [mounted, setMounted] = React.useState(false);
+  const [sortBy, setSortBy] = React.useState<'newest' | 'oldest'>('newest');
+  const [searchQuery, setSearchQuery] = React.useState('');
+  const [isSortOpen, setIsSortOpen] = React.useState(false);
+  const sortRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    setMounted(true);
+    
+    // Close dropdown on outside click
+    function handleClickOutside(e: MouseEvent) {
+      if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
+        setIsSortOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  if (!mounted) return null;
+
+  // Process simulations: Filter by search, then Sort, then prepend to Dummy
+  const realSims = simulations || [];
+  
+  const filteredSims = realSims.filter(sim => 
+    sim.featureInput.idea.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const sortedSims = [...filteredSims].sort((a, b) => {
+    const dateA = new Date(a.createdAt).getTime();
+    const dateB = new Date(b.createdAt).getTime();
+    return sortBy === 'newest' ? dateB - dateA : dateA - dateB;
+  });
+
+  const displaySims = sortedSims;
+  
+  if (realSims.length === 0) return null;
 
   return (
-    <div className="w-full max-w-7xl mx-auto mt-12 mb-20 animate-fadeIn">
-      <div className="flex items-center gap-3 mb-6">
-        <div className="w-8 h-8 rounded-lg bg-indigo-500/10 flex items-center justify-center border border-indigo-500/20">
-          <History className="w-4 h-4 text-indigo-400" />
+    <div id="recent-simulations" className="w-full max-w-7xl mx-auto mt-8 mb-20 animate-fadeIn px-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+        <div>
+          <h2 className="text-2xl font-bold text-[var(--color-text)]">Recent Simulations</h2>
+          <p className="text-xs text-[var(--color-text-muted)] mt-1 font-medium">Manage and revisit your synthetic research sessions</p>
         </div>
-        <h3 className="text-xs font-mono text-white/40 tracking-widest uppercase">04 / Simulation History</h3>
+
+        <div className="flex items-center gap-3">
+          {/* Search Bar */}
+          <div className="relative group">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--color-text-muted)] group-focus-within:text-(--color-primary) transition-colors" />
+            <input 
+              type="text"
+              placeholder="Search research..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 pr-4 py-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[6px] text-xs text-[var(--color-text)] placeholder-[var(--color-text-muted)] focus:outline-none focus:ring-2 focus:ring-(--color-primary)/10 focus:border-(--color-primary)/30 w-full sm:w-64 transition-all"
+            />
+          </div>
+
+          {/* Sort Dropdown */}
+          <div className="relative" ref={sortRef}>
+            <button 
+              onClick={() => setIsSortOpen(!isSortOpen)}
+              className="flex items-center gap-2 px-4 py-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[6px] text-xs font-bold text-[var(--color-text)] hover:bg-[var(--color-surface)]/80 transition-all active:scale-95"
+            >
+              <Filter className="w-3.5 h-3.5 text-[var(--color-text-muted)]" />
+              <span>Sort: {sortBy === 'newest' ? 'Newest' : 'Oldest'}</span>
+              <ChevronDown className={`w-3.5 h-3.5 text-[var(--color-text-muted)] transition-transform duration-200 ${isSortOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            {isSortOpen && (
+              <div className="absolute right-0 top-full mt-2 w-40 bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-[6px] z-50 overflow-hidden animate-slideDown">
+                <button 
+                  onClick={() => { setSortBy('newest'); setIsSortOpen(false); }}
+                  className={`w-full text-left px-4 py-3 text-xs font-bold transition-colors flex items-center justify-between ${sortBy === 'newest' ? 'bg-(--color-primary) text-(--color-bg)' : 'text-[var(--color-text)] hover:bg-[var(--color-surface)]'}`}
+                >
+                  <span>Newest First</span>
+                  {sortBy === 'newest' && <Check className="w-3 h-3" />}
+                </button>
+                <div className="h-px bg-[var(--color-border)] opacity-50" />
+                <button 
+                  onClick={() => { setSortBy('oldest'); setIsSortOpen(false); }}
+                  className={`w-full text-left px-4 py-3 text-xs font-bold transition-colors flex items-center justify-between ${sortBy === 'oldest' ? 'bg-(--color-primary) text-(--color-bg)' : 'text-[var(--color-text)] hover:bg-[var(--color-surface)]'}`}
+                >
+                  <span>Oldest First</span>
+                  {sortBy === 'oldest' && <Check className="w-3 h-3" />}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {simulations.map((sim) => {
-          const date = new Date(sim.createdAt).toLocaleDateString(undefined, {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric'
-          });
-
-          // Calculate some stats
+ 
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {displaySims.map((sim, idx) => {
+          const date = new Date(sim.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+ 
           const personaCount = sim.personas.length;
-          const interviewCount = Object.keys(sim.chatHistories).length;
+          const targetCount = sim.featureInput.agentCount || 10;
+          const isGenerating = sim.status === 'generating';
+          
+          // Dynamic icon selection for real cards
+          const getIcon = () => {
+            const idea = sim.featureInput.idea.toLowerCase();
+            if (idea.includes('health') || idea.includes('fit')) return Dumbbell;
+            if (idea.includes('money') || idea.includes('finance') || idea.includes('budget')) return Wallet;
+            if (idea.includes('pet') || idea.includes('animal')) return PawPrint;
+            if (idea.includes('social') || idea.includes('app')) return Users;
+            if (idea.includes('ai') || idea.includes('smart')) return Sparkles;
+            return History;
+          };
+          
+          const Icon = getIcon();
 
           return (
             <GlassCard 
               key={sim.id}
-              className="group relative flex flex-col border-white/5 bg-white/[0.02] hover:bg-white/[0.04] transition-all duration-300 hover:border-indigo-500/30 overflow-hidden cursor-pointer"
+              className="group relative flex flex-col transition-all duration-500 overflow-y-hidden cursor-pointer rounded-[6px] h-full hover:border-(--color-primary)/30"
               onClick={() => onSelect(sim)}
             >
-              {/* Background Glow */}
-              <div className="absolute -top-12 -right-12 w-24 h-24 bg-indigo-500/5 blur-3xl rounded-full transition-colors group-hover:bg-indigo-500/10" />
+              <div className="p-8 flex flex-col h-full relative z-10">
+                {/* Header: Icon & Status */}
+                <div className="flex items-center justify-between mb-8">
+                  <div className={`w-10 h-10 rounded-[6px] flex items-center justify-center transition-colors bg-(--color-surface) border border-(--color-border) text-(--color-text-secondary) group-hover:bg-(--color-primary) group-hover:!text-(--color-bg)`}>
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div className={`px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1.5 ${
+                    isGenerating 
+                      ? 'bg-(--color-primary)/10 text-(--color-primary)' 
+                      : 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                  }`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${isGenerating ? 'bg-(--color-primary) animate-pulse' : 'bg-emerald-500'}`} />
+                    {isGenerating ? 'Running' : 'Completed'}
+                  </div>
+                </div>
+  
+                <div className="mb-6 flex-1">
+                  <h4 className="text-lg font-bold text-[var(--color-text)] mb-4 group-hover:text-(--color-primary) transition-colors line-clamp-2 min-h-[2.5em] leading-[1.25] overflow-hidden">
+                    {sim.featureInput.idea}
+                  </h4>
+                  <p className="text-[13px] text-[var(--color-text-muted)] leading-relaxed line-clamp-2">
+                    Synthetic research session for "{sim.featureInput.idea}". Interact with {personaCount} personas to validate your product thesis.
+                  </p>
+                </div>
 
-              <div className="p-6 flex flex-col h-full">
-                {/* Header: Date & Action */}
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2 text-[10px] font-mono text-white/30 uppercase tracking-wider">
-                    <Calendar className="w-3 h-3" />
-                    {date}
+                {/* Progress Bar (if generating) */}
+                {isGenerating && (
+                  <div className="mb-8">
+                    <div className="h-1.5 w-full bg-black/5 dark:bg-white/5 rounded-full overflow-hidden">
+                      <div 
+                        className="h-full bg-(--color-primary) transition-all duration-1000" 
+                        style={{ width: `${Math.max(20, (personaCount / targetCount) * 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+  
+                {/* Footer: Stats & Actions */}
+                <div className="mt-auto pt-6 border-t border-[var(--color-border)] flex items-center justify-between">
+                  <div className="flex items-center gap-5">
+                    <div className="flex items-center gap-2 text-[var(--color-text-muted)]">
+                      <Users className="w-3.5 h-3.5" />
+                      <span className="text-[11px] font-bold">{personaCount} agents</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-[var(--color-text-muted)]">
+                      <Calendar className="w-3.5 h-3.5" />
+                      <span className="text-[11px] font-bold">{date}</span>
+                    </div>
                   </div>
                   <button 
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDelete(sim.id);
-                    }}
-                    className="p-2 rounded-lg hover:bg-red-500/10 text-white/20 hover:text-red-400 transition-colors cursor-pointer"
-                    title="Delete simulation"
+                    onClick={(e) => { e.stopPropagation(); onDelete(sim.id); }}
+                    className="p-1 hover:bg-red-500/10 rounded-[6px] transition-colors text-[var(--color-text-muted)] hover:text-red-500"
+                    title="Delete research"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-5 h-5" />
                   </button>
-                </div>
-
-                {/* Title/Idea */}
-                <h4 className="text-sm font-semibold text-white/90 line-clamp-2 mb-4 leading-relaxed h-10">
-                  {sim.featureInput.idea}
-                </h4>
-
-                {/* Agent Avatars List */}
-                <div className="flex -space-x-2 mt-2 mb-4 overflow-hidden">
-                  {sim.personas.slice(0, 5).map((p, i) => (
-                    <div 
-                      key={p.id} 
-                      className="w-7 h-7 rounded-full border-2 border-[var(--color-bg)] bg-[var(--color-surface)] flex items-center justify-center overflow-hidden transition-transform group-hover:translate-x-1"
-                      style={{ transitionDelay: `${i * 50}ms` }}
-                    >
-                      <img src={`https://i.pravatar.cc/150?u=${p.id}`} alt="" className="w-full h-full object-cover" />
-                    </div>
-                  ))}
-                  {sim.personas.length > 5 && (
-                    <div className="w-7 h-7 rounded-full border-2 border-[var(--color-bg)] bg-[var(--color-surface)] flex items-center justify-center text-[8px] font-bold text-white/40">
-                      +{sim.personas.length - 5}
-                    </div>
-                  )}
-                </div>
-
-                {/* Stats */}
-                <div className="flex items-center gap-4 mt-auto pt-4 border-t border-[var(--color-border)]">
-                  <div className="flex items-center gap-1.5 text-[10px] text-[var(--color-text-muted)]">
-                    <Users className="w-3 h-3 text-indigo-400/60" />
-                    <span>{personaCount} Agents</span>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-[10px] text-[var(--color-text-muted)]">
-                    <MessageSquare className="w-3 h-3 text-emerald-400/60" />
-                    <span>{interviewCount} Interviews</span>
-                  </div>
-                </div>
-
-                {/* Open Button Overlay (appears on hover) */}
-                <div
-                  className="mt-6 w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 text-xs font-bold transition-all border border-indigo-500/20 cursor-pointer"
-                >
-                  <span>Launch Simulation</span>
-                  <ArrowRight className="w-3 h-3" />
                 </div>
               </div>
             </GlassCard>
+
           );
         })}
       </div>

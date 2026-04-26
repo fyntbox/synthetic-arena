@@ -47,7 +47,7 @@ export function FullPageLoader({ message = 'Generating...' }: { message?: string
       <div className="flex flex-col items-center gap-6">
         {/* Animated brain icon */}
         <div className="relative">
-          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-4xl animate-pulse shadow-[0_0_40px_rgba(99,102,241,0.4)]">
+          <div className="w-20 h-20 rounded-full bg-(--color-primary) flex items-center justify-center text-4xl animate-pulse">
             🧠
           </div>
           {/* Orbiting dots */}
@@ -62,9 +62,9 @@ export function FullPageLoader({ message = 'Generating...' }: { message?: string
         <div className="text-center">
           <p className="text-lg font-medium text-white/90">{message}</p>
           <div className="flex gap-1 justify-center mt-2">
-            <span className="w-2 h-2 rounded-full bg-indigo-400 animate-bounce" style={{ animationDelay: '0ms' }} />
-            <span className="w-2 h-2 rounded-full bg-violet-400 animate-bounce" style={{ animationDelay: '150ms' }} />
-            <span className="w-2 h-2 rounded-full bg-pink-400 animate-bounce" style={{ animationDelay: '300ms' }} />
+            <span className="w-2 h-2 rounded-full bg-(--color-text-muted) animate-bounce" style={{ animationDelay: '0ms' }} />
+            <span className="w-2 h-2 rounded-full bg-(--color-text-muted) animate-bounce" style={{ animationDelay: '150ms' }} />
+            <span className="w-2 h-2 rounded-full bg-(--color-text-muted) animate-bounce" style={{ animationDelay: '300ms' }} />
           </div>
         </div>
       </div>

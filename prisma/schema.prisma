@@ -12,6 +12,8 @@ model User {
   id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email      String?    @unique
   name       String?
+  theme      String     @default("light")
+  settings   Json       @default("{}")
   createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz
 
   sessions   Session[]
@@ -56,6 +58,8 @@ model Persona {
   technicalInterests Json @default("[]")
   background    String   @default("")
   personality   String   @default("")
+  empathyMap    Json     @default("{}") @map("empathy_map")
+  isVerified    Boolean  @default(false) @map("is_verified")
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   session       Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -109,7 +113,10 @@ model Simulation {
   id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   sessionId     String   @map("session_id") @db.Uuid
   mode          String   @default("solo")
-  status        String   @default("active")
+  status        String   @default("generating")
+  isSynthesized Boolean  @default(false) @map("is_synthesized")
+  featureInput  Json     @default("{}") @map("feature_input")
+  targetAgentCount Int    @default(10) @map("target_agent_count")
   config        Json     @default("{}")
   startedAt     DateTime @default(now()) @map("started_at") @db.Timestamptz
   endedAt       DateTime? @map("ended_at") @db.Timestamptz

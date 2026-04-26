@@ -43,7 +43,7 @@ export async function validateResponse(
         'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
-        'X-Title': 'Synthetic Arena - Validation',
+        'X-Title': 'Synthetic Experience - Validation',
       },
       body: JSON.stringify({
         model: OPENROUTER_MODEL, // Validation usually done by main model

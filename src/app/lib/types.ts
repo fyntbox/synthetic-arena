@@ -32,10 +32,11 @@ export interface Persona {
 /** The product/feature idea that the user wants to research */
 export interface FeatureInput {
   idea: string; // Main product/feature description
-  targetAudience?: string; // Optional: who is the target audience
-  platform?: string; // Optional: web, mobile, desktop, etc.
-  pricing?: string; // Optional: pricing model or range
+  targetAudience?: string; // Who is the target audience
+  platform?: string; // web, mobile, desktop, etc.
+  pricing?: string; // pricing model or range
   agentCount?: number; // Number of agents to generate (default: 10)
+  realitySeeds?: string[]; // Source context used to ground the simulation
 }
 
 /** A single simulation session containing personas and conversation history */
@@ -81,5 +82,7 @@ export interface AppState {
   selectedPersonaId: string | null;
   mode: SimulationMode;
   isLoading: boolean;
+  isChatting: boolean;
   error: string | null;
+  targetAgentCount: number;
 }

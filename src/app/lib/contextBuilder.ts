@@ -221,7 +221,7 @@ function formatMemoryBlock(
 
   for (const [key, items] of Object.entries(sections)) {
     const unique = [...new Set(items)].slice(0, maxPerCategory);
-    const label = key.charAt(0).toUpperCase() + key.slice(1);
+    const label = key.charAt(0).to() + key.slice(1);
     block += `\n${label}: ${unique.join('; ')}`;
   }
 
