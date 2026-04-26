@@ -40,7 +40,7 @@ interface EmpathyMappingPanelProps {
   personas: Persona[];
   chatHistories: Record<string, ChatMessage[]>;
   empathyMaps: Record<string, PersonaEmpathyMap>;
-  onGenerateMap: (personaId: string) => void;
+  onGenerateMap: (personaId: string) => Promise<void>;
   approvedPersonaIds: Set<string>;
   generatingForPersonaId: string | null;
   onNavigateToChat: () => void;

@@ -332,7 +332,6 @@ export function SimulationView() {
               chatHistories={chatHistories}
               empathyMaps={empathyMaps}
               onGenerateMap={handleGenerateEmpathyMap}
-              onApproveMap={handleApproveMap}
               approvedPersonaIds={approvedPersonaIds}
               generatingForPersonaId={generatingEmpathyFor}
               onNavigateToChat={handleNavigateToChat}
