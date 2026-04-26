@@ -192,7 +192,7 @@ export async function formatMemoryContext(personaId: string): Promise<string> {
   for (const [key, items] of Object.entries(sections)) {
     // Deduplicate and limit items
     const unique = [...new Set(items)].slice(0, 5);
-    const label = key.charAt(0).to() + key.slice(1);
+    const label = key.charAt(0).toUpperCase() + key.slice(1);
     context += `\n${label}: ${unique.join('; ')}`;
   }
 
