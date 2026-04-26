@@ -6,6 +6,8 @@
  * exclusively from the interview data — not fabricated.
  */
 
+export const dynamic = 'force-dynamic';
+
 import { NextRequest, NextResponse } from 'next/server';
 import {
   checkRateLimit,

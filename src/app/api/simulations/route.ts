@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getPrisma } from '@/app/lib/prisma';
 
+export const dynamic = 'force-dynamic';
+
 /**
  * GET /api/simulations
  * Returns a list of all simulations with their related personas.
