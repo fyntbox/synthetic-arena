@@ -1,6 +1,12 @@
 import { PrismaClient } from '@prisma/client';
 
-let prisma: PrismaClient | null = null;
+const globalForPrisma = global as unknown as { prisma: PrismaClient };
+
+export const prisma =
+  globalForPrisma.prisma ||
+  new PrismaClient();
+
+if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
 
 /**
  * Checks if the Prisma DATABASE_URL environment variable is configured.
@@ -14,8 +20,5 @@ export function isPrismaConfigured(): boolean {
  * Returns a singleton PrismaClient instance.
  */
 export function getPrisma(): PrismaClient {
-  if (!prisma) {
-    prisma = new PrismaClient();
-  }
   return prisma;
 }
