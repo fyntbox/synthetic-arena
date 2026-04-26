@@ -9,7 +9,7 @@ export async function PATCH(
     const { isSynthesized, status } = await request.json();
     const { id } = await params;
 
-    const updatedSimulation = await prisma.simulation.update({
+    const updatedSimulation = await (prisma.simulation as any).update({
       where: { id },
       data: {
         ...(isSynthesized !== undefined && { isSynthesized }),

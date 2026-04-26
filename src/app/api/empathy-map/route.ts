@@ -137,10 +137,10 @@ Respond with ONLY the JSON object, no other text.`;
 
     // Persist to database
     try {
-      await prisma.persona.update({
+      await (prisma.persona as any).update({
         where: { id: persona.id },
         data: {
-          empathyMap: empathyMap as any,
+          empathyMap: empathyMap,
           isVerified: true
         }
       });
