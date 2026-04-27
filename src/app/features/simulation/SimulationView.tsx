@@ -383,7 +383,6 @@ export function SimulationView() {
           <div className="flex-1">
             <ClusterModulePanel
               simulationId={currentSimulation.id}
-              personas={personas}
               chatHistories={chatHistories}
               onGeneratePersona={handleGeneratePersona}
             />

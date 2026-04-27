@@ -18,12 +18,11 @@ import {
 
 interface ClusterModulePanelProps {
   simulationId: string;
-  personas: Persona[];
   chatHistories: Record<string, any[]>;
   onGeneratePersona: (segment: Cluster) => void;
 }
 
-export function ClusterModulePanel({ simulationId, chatHistories, onGeneratePersona }: Omit<ClusterModulePanelProps, 'personas'>) {
+export function ClusterModulePanel({ simulationId, chatHistories, onGeneratePersona }: ClusterModulePanelProps) {
   const [segments, setSegments] = useState<Cluster[]>([]);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
