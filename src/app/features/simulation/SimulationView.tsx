@@ -25,6 +25,8 @@ import {
   PersonaEmpathyMap,
 } from "../design-artifacts/EmpathyMappingPanel";
 import { SyntheticUserPanel } from "../design-artifacts/SyntheticUserPanel";
+import { ClusterModulePanel } from "../design-artifacts/ClusterModulePanel";
+import { StrategyModulePanel } from "../design-artifacts/StrategyModulePanel";
 import { ErrorBanner } from "../../components/ui/ErrorBanner";
 import { Header } from "../../components/ui/Header";
 import { Users } from "lucide-react";
@@ -43,6 +45,7 @@ export function SimulationView() {
     sendMessage,
     resetSimulation,
     getPersonaById,
+    addPersonas,
   } = useSimulation();
 
   if (!currentSimulation) return null;
@@ -72,22 +75,57 @@ export function SimulationView() {
   const [approvedPersonaIds, setApprovedPersonaIds] = React.useState<
     Set<string>
   >(new Set());
-  const [isSynthesized, setIsSynthesized] = React.useState(false);
+  const [isGeneratingPersona, setIsGeneratingPersona] = React.useState(false);
 
-  const handleSynthesis = React.useCallback(async () => {
-    setIsSynthesized(true);
-    
-    // Persist to DB
-    try {
-      await fetch(`/api/simulation/${currentSimulation.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ isSynthesized: true }),
-      });
-    } catch (err) {
-      console.error('Failed to persist synthesis state:', err);
+  // ── Restore empathy maps from DB (persona.empathyMap field) on simulation load ──
+  React.useEffect(() => {
+    if (!currentSimulation) return;
+    const restoredMaps: Record<string, PersonaEmpathyMap> = {};
+    const restoredApproved = new Set<string>();
+
+    for (const persona of currentSimulation.personas) {
+      // Check if the persona has empathyMap data stored from DB
+      const em = (persona as any).empathyMap;
+      if (em && typeof em === 'object' && em.says) {
+        restoredMaps[persona.id] = em as PersonaEmpathyMap;
+        restoredApproved.add(persona.id);
+      }
     }
-  }, [currentSimulation.id]);
+
+    if (Object.keys(restoredMaps).length > 0) {
+      setEmpathyMaps(prev => ({ ...restoredMaps, ...prev }));
+      setApprovedPersonaIds(prev => {
+        const next = new Set(prev);
+        restoredApproved.forEach(id => next.add(id));
+        return next;
+      });
+    }
+  }, [currentSimulation]);
+
+  const handleGeneratePersona = async (segment: { id: string }) => {
+    setIsGeneratingPersona(true);
+    setMode("personas");
+    try {
+      const personaRes = await fetch(`/api/clusters/${segment.id}/persona`, {
+        method: "POST"
+      });
+      if (personaRes.ok) {
+        const data = await personaRes.json();
+        if (data.persona) {
+          addPersonas([data.persona]);
+        }
+      } else {
+        alert("Failed to synthesize persona.");
+      }
+    } catch (e) {
+      console.error(e);
+      alert("Error synthesizing persona");
+    } finally {
+      setIsGeneratingPersona(false);
+    }
+  };
+
+
 
   /** Approve an empathy map and unlock the full persona profile */
   const handleApproveMap = React.useCallback((personaId: string) => {
@@ -139,7 +177,7 @@ export function SimulationView() {
         setGeneratingEmpathyFor(null);
       }
     },
-    [personas, chatHistories, featureInput.idea],
+    [personas, chatHistories, featureInput.idea, handleApproveMap],
   );
 
   /** Handle clicking chat from persona detail panel */
@@ -256,7 +294,7 @@ export function SimulationView() {
 
               {/* Scrollable List */}
               <div className="flex-1 overflow-y-auto scrollbar-thin">
-                {personas.map((persona, i) => (
+                {personas.map((persona) => (
                   <button
                     key={persona.id}
                     onClick={() => selectPersona(persona.id)}
@@ -269,6 +307,7 @@ export function SimulationView() {
                       }
                     `}
                   >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={`https://i.pravatar.cc/150?u=${persona.id}`}
                       className="w-10 h-10 rounded-full object-cover border border-(--color-border)"
@@ -305,7 +344,7 @@ export function SimulationView() {
                   onSendMessage={(content) =>
                     sendMessage(selectedPersona.id, content)
                   }
-                  isChatting={isChatting}
+                  isChatting={isChatting === selectedPersona.id}
                   onBack={handleBackToGraph}
                 />
               ) : (
@@ -339,16 +378,35 @@ export function SimulationView() {
           </div>
         )}
 
+        {/* ===================== CLUSTERS MODE ===================== */}
+        {mode === "clusters" && (
+          <div className="flex-1">
+            <ClusterModulePanel
+              simulationId={currentSimulation.id}
+              personas={personas}
+              chatHistories={chatHistories}
+              onGeneratePersona={handleGeneratePersona}
+            />
+          </div>
+        )}
+
         {/* ===================== PERSONAS (SYNTHETIC USERS) MODE ===================== */}
         {mode === "personas" && (
           <div className="flex-1">
             <SyntheticUserPanel
               personas={personas}
-              approvedPersonaIds={approvedPersonaIds}
-              onNavigateToEmpathy={() => setMode("empathy-mapping")}
-              isSynthesized={isSynthesized}
-              onSynthesize={handleSynthesis}
-              empathyMapCount={Object.keys(empathyMaps).length}
+              onNavigateToSegments={() => setMode("clusters")}
+              isGeneratingPersona={isGeneratingPersona}
+            />
+          </div>
+        )}
+
+        {/* ===================== STRATEGY MODE ===================== */}
+        {mode === "strategy" && (
+          <div className="flex-1">
+            <StrategyModulePanel
+              simulationId={currentSimulation.id}
+              hasPersonas={personas.some((p) => p.role === "Synthesized Persona")}
             />
           </div>
         )}

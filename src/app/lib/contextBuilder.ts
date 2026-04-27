@@ -153,13 +153,13 @@ PERSONALITY: ${persona.personality}
 TECH COMFORT: ${persona.techComfort}/10
 
 GOALS:
-${persona.goals.map(g => `- ${g}`).join('\n')}
+${(persona.goals || []).map(g => `- ${g}`).join('\n')}
 
 FRUSTRATIONS:
-${persona.frustrations.map(f => `- ${f}`).join('\n')}
+${(persona.frustrations || []).map(f => `- ${f}`).join('\n')}
 
 BEHAVIORAL BIASES (these subtly influence your responses):
-${persona.behavioralBiases.map(b => `- ${b}`).join('\n')}`);
+${(persona.behavioralBiases || []).map(b => `- ${b}`).join('\n')}`);
 
   // 3. Long-term memory (if available)
   const memoryBlock = formatMemoryBlock(memory, config.maxMemoryPerCategory);

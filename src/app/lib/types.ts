@@ -21,8 +21,40 @@ export interface Persona {
   background: string; // Short background description
   personality: string; // Personality summary for LLM context
   role: string; // Professional role/title
-  responsibilities: string[]; // Key job responsibilities
   technicalInterests: string[]; // Areas of tech interest
+  responsibilities: string[]; // Professional responsibilities
+  status?: string;
+}
+
+// ============================================
+// Cluster Types
+// ============================================
+
+export interface ClusterQuote {
+  id: string;
+  clusterId: string;
+  quote: string;
+}
+
+export interface ClusterAgent {
+  id: string;
+  clusterId: string;
+  agentId: string;
+  agent?: Persona;
+}
+
+export interface Cluster {
+  id: string;
+  simulationId: string;
+  title: string;
+  summary: string;
+  size: number;
+  emotionalTone: Record<string, number>;
+  keyPatterns: string[];
+  conflicts: string[];
+  createdAt: string;
+  quotes?: ClusterQuote[];
+  agents?: ClusterAgent[];
 }
 
 // ============================================
@@ -70,7 +102,7 @@ export interface ChatMessage {
 // ============================================
 
 /** The current mode of the simulation view */
-export type SimulationMode = 'graph' | 'solo-chat' | 'empathy-mapping' | 'personas' | 'agent-selection';
+export type SimulationMode = 'graph' | 'solo-chat' | 'empathy-mapping' | 'personas' | 'agent-selection' | 'clusters' | 'strategy';
 
 /** The dynamic state of a node in the graph based on relevance */
 export type NodeState = 'inactive' | 'candidate' | 'active' | 'speaking';
@@ -82,7 +114,7 @@ export interface AppState {
   selectedPersonaId: string | null;
   mode: SimulationMode;
   isLoading: boolean;
-  isChatting: boolean;
+  isChatting: string | null;
   error: string | null;
   targetAgentCount: number;
 }

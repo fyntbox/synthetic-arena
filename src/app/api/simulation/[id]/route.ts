@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { prisma } from '../../../lib/prisma';
+import { getPrisma } from '../../../lib/prisma';
 
 export const dynamic = 'force-dynamic';
 
+/**
+ * PATCH /api/simulation/[id]
+ * Updates simulation fields (status, isSynthesized, etc.)
+ */
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -11,7 +15,8 @@ export async function PATCH(
     const { isSynthesized, status } = await request.json();
     const { id } = await params;
 
-    const updatedSimulation = await (prisma.simulation as any).update({
+    const prisma = getPrisma();
+    const updatedSimulation = await prisma.simulation.update({
       where: { id },
       data: {
         ...(isSynthesized !== undefined && { isSynthesized }),
@@ -26,12 +31,17 @@ export async function PATCH(
   }
 }
 
+/**
+ * GET /api/simulation/[id]
+ * Fetches a single simulation with agents
+ */
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
+    const prisma = getPrisma();
     const simulation = await prisma.simulation.findUnique({
       where: { id },
       include: {
@@ -51,5 +61,29 @@ export async function GET(
   } catch (error) {
     console.error('Failed to fetch simulation:', error);
     return NextResponse.json({ error: 'Failed to fetch simulation' }, { status: 500 });
+  }
+}
+
+/**
+ * DELETE /api/simulation/[id]
+ * Soft-deletes a simulation by setting status to 'deleted'
+ */
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await params;
+    const prisma = getPrisma();
+
+    await prisma.simulation.update({
+      where: { id },
+      data: { status: 'deleted' },
+    });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error('Failed to delete simulation:', error);
+    return NextResponse.json({ error: 'Failed to delete simulation' }, { status: 500 });
   }
 }

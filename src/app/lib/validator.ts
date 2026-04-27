@@ -68,9 +68,9 @@ GENERATED RESPONSE:
 "${response}"
 
 VALIDATION CRITERIA:
-1. Does the response assume or invent features NOT provided in the Feature Idea?
+1. Does the response assume or invent features or product mechanics NOT provided in the Feature Idea? (Note: It is OK for the persona to talk about their personal background, age, job, or opinions as established in their profile. Do not flag personal background or small-talk as hallucination.)
 2. Is the response overly confident without supporting details?
-3. Does the response break persona consistency (e.g., behaving out of character)?
+3. Does the response break persona consistency (e.g., behaving out of character or acknowledging they are an AI)?
 
 If the response violates any criteria, valid = false and list the issues.
 If the response is grounded and safe, valid = true and issues = [].

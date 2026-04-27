@@ -46,13 +46,13 @@ export function PersonaDetailPanel({
 
   const relevantEdges =
     edges?.filter(
-      (e) =>
+      (e: any) =>
         (e.source === persona.id || e.target === persona.id) &&
         e.source !== "feature-center" &&
         e.target !== "feature-center",
     ) || [];
 
-  const relations = relevantEdges.map((e) => {
+  const relations = relevantEdges.map((e: any) => {
     const isSource = e.source === persona.id;
     const otherId = isSource ? e.target : e.source;
     const otherPersona = allPersonas?.find((p) => p.id === otherId);
@@ -73,6 +73,7 @@ export function PersonaDetailPanel({
               className="w-16 h-16 rounded-[6px] flex items-center justify-center overflow-hidden border-2"
               style={{ borderColor: color.bg }}
             >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={`https://i.pravatar.cc/150?u=${persona.id}`}
                 alt={persona.name}

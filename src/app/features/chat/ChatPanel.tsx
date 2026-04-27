@@ -78,6 +78,7 @@ export function ChatPanel({
           className="w-9 h-9 rounded-full flex items-center justify-center overflow-hidden border-2"
           style={{ borderColor: color.bg }}
         >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={`https://i.pravatar.cc/150?u=${persona.id}`}
             alt={persona.name}
@@ -106,6 +107,7 @@ export function ChatPanel({
                 className="w-16 h-16 rounded-[6px] flex items-center justify-center overflow-hidden border-2"
                 style={{ borderColor: color.bg }}
               >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={`https://i.pravatar.cc/150?u=${persona.id}`}
                   alt={persona.name}
@@ -156,6 +158,7 @@ export function ChatPanel({
                 {/* Persona name for assistant messages */}
                 {message.role === "assistant" && (
                   <div className="flex items-center gap-2 mb-1.5 pb-1 border-b border-white/5">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={`https://i.pravatar.cc/150?u=${persona.id}`}
                       className="w-5 h-5 rounded-full object-cover border"
@@ -192,7 +195,7 @@ export function ChatPanel({
                     <div className="w-1.5 h-1.5 rounded-full bg-(--color-primary)/60 animate-[bounce_1s_infinite_400ms]" />
                   </div>
                   <span className="text-[10px] font-bold text-(--color-primary)/60">
-                    Agents Typing
+                    {persona.name} is typing...
                   </span>
                 </div>
               </div>

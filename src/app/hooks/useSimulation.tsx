@@ -1,7 +1,12 @@
 /**
  * Simulation Context - Global state management for the simulation
  * Provides simulation data, personas, chat histories, and actions
- * to all child components via React Context
+ * to all child components via React Context.
+ *
+ * State persistence strategy:
+ *  - DB (Supabase via Prisma) is the source of truth for simulations, personas, messages
+ *  - localStorage stores only the active simulation ID + mode for fast restore on refresh
+ *  - On mount: load simulations from DB, restore active sim from localStorage pointer
  */
 
 "use client";
@@ -20,9 +25,14 @@ import {
   ChatMessage,
   FeatureInput,
   SimulationMode,
-  AppState,
+  AppState as BaseAppState,
 } from "../lib/types";
 import { generatePersonas, sendChatMessage } from "../lib/api";
+
+// Extended AppState to include isInitializing
+interface AppState extends BaseAppState {
+  isInitializing: boolean;
+}
 
 // ============================================
 // State & Action Types
@@ -30,7 +40,8 @@ import { generatePersonas, sendChatMessage } from "../lib/api";
 
 type Action =
   | { type: "SET_LOADING"; payload: boolean }
-  | { type: "SET_CHATTING"; payload: boolean }
+  | { type: "SET_INITIALIZING"; payload: boolean }
+  | { type: "SET_CHATTING"; payload: string | null }
   | { type: "SET_ERROR"; payload: string | null }
   | { type: "SET_SIMULATION"; payload: Simulation }
   | { type: "SET_MODE"; payload: SimulationMode }
@@ -44,6 +55,7 @@ type Action =
   | { type: "SET_PAST_SIMULATIONS"; payload: Simulation[] }
   | { type: "DELETE_SIMULATION"; payload: string }
   | { type: "SET_TARGET_COUNT"; payload: number }
+  | { type: "DELETE_PERSONA"; payload: string }
   | { type: "RESET" };
 
 const initialState: AppState = {
@@ -52,7 +64,8 @@ const initialState: AppState = {
   selectedPersonaId: null,
   mode: "graph",
   isLoading: false,
-  isChatting: false,
+  isInitializing: true, // Start as true to prevent UI flash
+  isChatting: null,
   error: null,
   targetAgentCount: 0,
 };
@@ -65,13 +78,15 @@ function simulationReducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case "SET_LOADING":
       return { ...state, isLoading: action.payload };
+    case "SET_INITIALIZING":
+      return { ...state, isInitializing: action.payload };
     case "SET_CHATTING":
       return { ...state, isChatting: action.payload };
     case "SET_ERROR":
       return { ...state, error: action.payload };
     case "SET_SIMULATION": {
       const newSimulation = action.payload;
-      // Also update history whenever we set a new current simulation
+      // Deduplicate: remove any existing entry with the same ID, then prepend
       const updatedHistory = [
         newSimulation,
         ...state.pastSimulations.filter((s) => s.id !== newSimulation.id),
@@ -123,6 +138,20 @@ function simulationReducer(state: AppState, action: Action): AppState {
         )
       };
     }
+    case "DELETE_PERSONA": {
+      if (!state.currentSimulation) return state;
+      const updatedSimulation = {
+        ...state.currentSimulation,
+        personas: state.currentSimulation.personas.filter(p => p.id !== action.payload)
+      };
+      return {
+        ...state,
+        currentSimulation: updatedSimulation,
+        pastSimulations: state.pastSimulations.map(s => 
+          s.id === updatedSimulation.id ? updatedSimulation : s
+        )
+      };
+    }
     case "SET_SIMULATION_STATUS": {
       if (!state.currentSimulation) return state;
       const updatedSimulation = {
@@ -139,19 +168,24 @@ function simulationReducer(state: AppState, action: Action): AppState {
     }
     case "SET_PAST_SIMULATIONS":
       return { ...state, pastSimulations: action.payload };
-    case "DELETE_SIMULATION":
+    case "DELETE_SIMULATION": {
+      const isCurrentDeleted = state.currentSimulation?.id === action.payload;
       return {
         ...state,
         pastSimulations: state.pastSimulations.filter(
           (s) => s.id !== action.payload,
         ),
+        // If the deleted sim was the active one, clear it
+        ...(isCurrentDeleted ? { currentSimulation: null, mode: "graph" as SimulationMode } : {}),
       };
+    }
     case "SET_TARGET_COUNT":
       return { ...state, targetAgentCount: action.payload };
     case "RESET":
       return { 
         ...initialState, 
-        pastSimulations: state.pastSimulations 
+        pastSimulations: state.pastSimulations,
+        isInitializing: false
       };
     default:
       return state;
@@ -172,6 +206,8 @@ interface SimulationContextType extends AppState {
   sendMessage: (personaId: string, content: string) => Promise<void>;
   resetSimulation: () => void;
   getPersonaById: (id: string) => Persona | undefined;
+  addPersonas: (personas: Persona[]) => void;
+  deletePersona: (id: string) => void;
 }
 
 const SimulationContext = createContext<SimulationContextType | null>(null);
@@ -183,9 +219,13 @@ const SimulationContext = createContext<SimulationContextType | null>(null);
 export function SimulationProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(simulationReducer, initialState);
   const hasInitialized = React.useRef(false);
+  const isLoadingRef = React.useRef(false);
 
-  // Load past simulations from DB (and localStorage as fallback) on mount
+  // ── Load simulations from DB on mount ──
   React.useEffect(() => {
+    if (isLoadingRef.current) return;
+    isLoadingRef.current = true;
+
     const loadFromDB = async () => {
       try {
         const response = await fetch('/api/simulations');
@@ -193,39 +233,37 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
           const data = await response.json();
           if (data.simulations && data.simulations.length > 0) {
             dispatch({ type: "SET_PAST_SIMULATIONS", payload: data.simulations });
-            hasInitialized.current = true;
-            return;
+            
+            // Restore active simulation from localStorage pointer
+            const activeId = localStorage.getItem("sa_active_sim_id");
+            if (activeId) {
+              const activeSim = data.simulations.find((s: Simulation) => s.id === activeId);
+              if (activeSim) {
+                dispatch({ type: "SET_SIMULATION", payload: activeSim });
+                
+                const savedMode = localStorage.getItem("sa_active_mode") as SimulationMode;
+                if (savedMode) dispatch({ type: "SET_MODE", payload: savedMode });
+                
+                const savedPersonaId = localStorage.getItem("sa_active_persona_id");
+                if (savedPersonaId) dispatch({ type: "SELECT_PERSONA", payload: savedPersonaId });
+              }
+            }
           }
         }
       } catch (err) {
-        console.warn("Failed to fetch simulations from DB, falling back to localStorage", err);
-      }
-
-      // Fallback to localStorage if DB fetch fails or is empty
-      const saved = localStorage.getItem("sa_past_simulations");
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          dispatch({ type: "SET_PAST_SIMULATIONS", payload: parsed });
-        } catch (err) {
-          console.error("Failed to parse past simulations", err);
-        }
+        console.warn("Failed to fetch simulations from DB", err);
       }
       hasInitialized.current = true;
+      dispatch({ type: "SET_INITIALIZING", payload: false });
     };
 
     loadFromDB();
   }, []);
 
-  // Persist past simulations to localStorage
+  // ── Persist active simulation pointer to localStorage ──
   React.useEffect(() => {
-    if (state.pastSimulations.length > 0) {
-      localStorage.setItem("sa_past_simulations", JSON.stringify(state.pastSimulations));
-    }
-  }, [state.pastSimulations]);
+    if (!hasInitialized.current) return;
 
-  // Persist active simulation state (ID, mode, selected persona)
-  React.useEffect(() => {
     if (state.currentSimulation?.id) {
       localStorage.setItem("sa_active_sim_id", state.currentSimulation.id);
       localStorage.setItem("sa_active_mode", state.mode);
@@ -241,26 +279,6 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     }
   }, [state.currentSimulation?.id, state.mode, state.selectedPersonaId]);
 
-  // Restore active simulation on initial load
-  React.useEffect(() => {
-    if (hasInitialized.current && state.pastSimulations.length > 0 && !state.currentSimulation) {
-      const activeId = localStorage.getItem("sa_active_sim_id");
-      if (activeId) {
-        const activeSim = state.pastSimulations.find(s => s.id === activeId);
-        if (activeSim) {
-          dispatch({ type: "SET_SIMULATION", payload: activeSim });
-          
-          const savedMode = localStorage.getItem("sa_active_mode") as SimulationMode;
-          if (savedMode) dispatch({ type: "SET_MODE", payload: savedMode });
-          
-          const savedPersonaId = localStorage.getItem("sa_active_persona_id");
-          if (savedPersonaId) dispatch({ type: "SELECT_PERSONA", payload: savedPersonaId });
-        }
-      }
-    }
-  }, [state.pastSimulations, state.currentSimulation]);
-
-
   /**
    * Creates a new simulation by generating AI personas
    * based on the user's feature/product idea
@@ -274,20 +292,6 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
       dispatch({ type: "SET_ERROR", payload: null });
 
       try {
-        const tempId = uuidv4();
-        
-        // Phase 0: Create a placeholder simulation immediately so it shows up in history
-        const initialSimulation: Simulation = {
-          id: tempId,
-          featureInput,
-          personas: [],
-          chatHistories: {},
-          createdAt: new Date().toISOString(),
-          status: "generating",
-        };
-        
-        dispatch({ type: "SET_SIMULATION", payload: initialSimulation });
-        
         console.log("[SIM] Phase 1 starting");
         const initialBatch = Math.min(totalAgents, 10);
 
@@ -297,30 +301,43 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
           initialBatch,
         );
 
-        // Call API to init simulation
-        const initResponse = await fetch("/api/simulation/init", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ 
-            session_id: sessionId,
-            featureInput 
-          }),
-        });
+        // Call API to init simulation (creates DB record)
+        // Retry once after a short delay since persona save may still be in-flight
+        let simId: string | null = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const initResponse = await fetch("/api/simulation/init", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ 
+                session_id: sessionId,
+                featureInput 
+              }),
+            });
 
-        let simId = sessionId || tempId;
-        if (initResponse.ok) {
-          const initData = await initResponse.json();
-          simId = initData.simulation_id;
+            if (initResponse.ok) {
+              const initData = await initResponse.json();
+              simId = initData.simulation_id;
+              break;
+            }
+          } catch (e) {
+            console.warn("[SIM] Init attempt failed:", e);
+          }
+          // Wait before retry
+          if (attempt === 0) await new Promise(r => setTimeout(r, 2000));
         }
 
-        // Update the simulation object with real ID and initial personas
+        // Use the DB simulation ID, or fall back to sessionId
+        const finalId = simId || sessionId;
+
+        // Create the simulation object with the REAL DB id
         const simulation: Simulation = {
-          id: simId,
+          id: finalId,
           sessionId: sessionId,
           featureInput,
           personas: initialPersonas,
           chatHistories: {},
-          createdAt: initialSimulation.createdAt,
+          createdAt: new Date().toISOString(),
           status: totalAgents > initialPersonas.length ? "generating" : "ready",
         };
 
@@ -352,12 +369,22 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
               "[SIM] Background batch failed, continuing:",
               batchError,
             );
-            // Wait a bit before retrying if there was an error
             await new Promise(resolve => setTimeout(resolve, 2000));
           }
         }
+
+        // Mark as ready in both frontend and DB
         dispatch({ type: "SET_SIMULATION_STATUS", payload: "ready" });
         dispatch({ type: "SET_LOADING", payload: false });
+        
+        // Persist final status to DB (only if we have a DB record)
+        if (simId) {
+          fetch(`/api/simulation/${simId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'ready' }),
+          }).catch(() => {});
+        }
       } catch (error) {
         dispatch({ type: "SET_LOADING", payload: false });
         dispatch({
@@ -369,7 +396,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
         });
       }
     },
-    [state.pastSimulations],
+    [],
   );
 
   /** Load a simulation from history */
@@ -378,9 +405,38 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     dispatch({ type: "SET_MODE", payload: "graph" });
   }, []);
 
-  /** Delete a simulation from history */
+  /** Delete a simulation — soft-delete in DB, remove from local state */
   const deleteSimulation = useCallback((id: string) => {
+    // Optimistic UI: remove immediately
     dispatch({ type: "DELETE_SIMULATION", payload: id });
+
+    // Clear localStorage pointer if it was the active one
+    const activeId = localStorage.getItem("sa_active_sim_id");
+    if (activeId === id) {
+      localStorage.removeItem("sa_active_sim_id");
+      localStorage.removeItem("sa_active_mode");
+      localStorage.removeItem("sa_active_persona_id");
+    }
+
+    // Persist soft-delete to DB (fire-and-forget)
+    fetch(`/api/simulation/${id}`, {
+      method: 'DELETE',
+    }).catch((err) => {
+      console.error('Failed to soft-delete simulation in DB:', err);
+    });
+  }, []);
+
+  /** Delete a synthesized persona — soft-delete in DB, remove from local state */
+  const deletePersona = useCallback((id: string) => {
+    // Optimistic UI: remove immediately
+    dispatch({ type: "DELETE_PERSONA", payload: id });
+
+    // Persist soft-delete to DB (fire-and-forget)
+    fetch(`/api/personas/${id}`, {
+      method: 'DELETE',
+    }).catch((err) => {
+      console.error('Failed to soft-delete persona in DB:', err);
+    });
   }, []);
 
   /** Select a persona node in the graph */
@@ -417,7 +473,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
         type: "ADD_CHAT_MESSAGE",
         payload: { personaId, message: userMessage },
       });
-      dispatch({ type: "SET_CHATTING", payload: true });
+      dispatch({ type: "SET_CHATTING", payload: personaId });
 
       try {
         // Get current message history for context
@@ -429,7 +485,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
           persona,
           allMessages,
           state.currentSimulation.featureInput.idea,
-          state.currentSimulation.id,
+          state.currentSimulation.sessionId || state.currentSimulation.id,
         );
 
         // Add AI response to history
@@ -445,9 +501,9 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
           type: "ADD_CHAT_MESSAGE",
           payload: { personaId, message: assistantMessage },
         });
-        dispatch({ type: "SET_CHATTING", payload: false });
+        dispatch({ type: "SET_CHATTING", payload: null });
       } catch (error) {
-        dispatch({ type: "SET_CHATTING", payload: false });
+        dispatch({ type: "SET_CHATTING", payload: null });
         dispatch({
           type: "SET_ERROR",
           payload:
@@ -458,8 +514,10 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     [state.currentSimulation],
   );
 
-  /** Reset the simulation to start fresh */
   const resetSimulation = useCallback(() => {
+    localStorage.removeItem("sa_active_sim_id");
+    localStorage.removeItem("sa_active_mode");
+    localStorage.removeItem("sa_active_persona_id");
     dispatch({ type: "RESET" });
   }, []);
 
@@ -471,6 +529,10 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     [state.currentSimulation],
   );
 
+  const addPersonas = useCallback((personas: Persona[]) => {
+    dispatch({ type: "ADD_PERSONAS", payload: personas });
+  }, []);
+
   const contextValue: SimulationContextType = {
     ...state,
     createSimulation,
@@ -481,6 +543,8 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
     sendMessage,
     resetSimulation,
     getPersonaById,
+    addPersonas,
+    deletePersona,
   };
 
   return (

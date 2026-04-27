@@ -70,7 +70,8 @@ The interview is about: ${featureIdea}
 ${transcript}
 </transcript>
 
-Based ONLY on what was said in this interview, generate an empathy map with the following 6 categories. Each category should have 3-5 bullet points grounded in the interview data. Do not invent information that was not discussed.
+Based ONLY on what the persona ("${persona.name}") said in this interview, generate an empathy map with the following 6 categories. Each category should have 3-5 bullet points grounded in the interview data. 
+IMPORTANT: Do not extract any quotes, thoughts, actions, or feelings from the Interviewer. You must only analyze and extract from ${persona.name}'s responses. Do not invent information that was not discussed.
 
 Return ONLY a JSON object with this exact structure:
 {

@@ -43,7 +43,7 @@ interface SimulationGraphProps {
   onGraphReady?: (edges: Edge[]) => void;
 }
 
-const FeatureNodeComponent = React.memo(({ data }: any) => {
+const FeatureNodeComponent = React.memo(({ data }: { data: { isSelected?: boolean; status?: string } }) => {
   return (
     <div className="flex flex-col items-center justify-center relative">
       <div
@@ -139,12 +139,12 @@ export function SimulationGraph({
         target: e.target,
       }));
 
-      const simulation = forceSimulation(d3Nodes as any)
+      const simulation = forceSimulation(d3Nodes as unknown as any)
         .force("charge", forceManyBody().strength(-300)) // Moderate repel for organic clustering
         .force(
           "link",
           forceLink(d3Links)
-            .id((d: any) => d.id)
+            .id((d: any) => d.id as string)
             .distance((d: any) => {
               // Randomize the distance to the center so nodes scatter organically instead of forming a strict ring
               if (
@@ -336,7 +336,7 @@ export function SimulationGraph({
         if (!isMounted || !data.scores) return;
 
         const scoreMap: Record<string, number> = {};
-        data.scores.forEach((s: any) => {
+        data.scores.forEach((s: { persona_id: string; score: number }) => {
           scoreMap[s.persona_id] = s.score;
         });
 
@@ -363,7 +363,7 @@ export function SimulationGraph({
         setEdges((eds) =>
           eds.map((e) => {
             const targetNode = data.scores.find(
-              (s: any) => s.persona_id === e.target,
+              (s: { persona_id: string; score: number }) => s.persona_id === e.target,
             );
             if (targetNode && targetNode.score > 0.75) {
               return {
@@ -378,8 +378,8 @@ export function SimulationGraph({
 
         const validIds = new Set(personas.map((p) => p.id));
         const activeIds = data.scores
-          .filter((s: any) => s.score > 0.75 && validIds.has(s.persona_id))
-          .map((s: any) => s.persona_id);
+          .filter((s: { persona_id: string; score: number }) => s.score > 0.75 && validIds.has(s.persona_id))
+          .map((s: { persona_id: string; score: number }) => s.persona_id);
 
         if (currentSimulation && activeIds.length > 0) {
           fetch("/api/simulation/select-agents", {

@@ -131,12 +131,11 @@ export async function POST(request: NextRequest) {
       
       if (validation.valid) {
         isResponseValid = true;
-      } else if (attempts < maxAttempts) {
-        // Force regeneration by appending criticism to context
+        // Force regeneration by appending criticism to context as a system instruction
         chatContext.push({ role: 'assistant', content: responseText });
         chatContext.push({
-          role: 'user',
-          content: `VALIDATION FAILED. Your response violated guidelines. Issues:\n- ${validation.issues.join('\n- ')}\n\nPlease correct these issues and respond again staying firmly in character and without making assumptions.`
+          role: 'system',
+          content: `[INTERNAL SYSTEM INSTRUCTION] VALIDATION FAILED. Your previous response violated guidelines. Issues:\n- ${validation.issues.join('\n- ')}\n\nPlease correct these issues and generate a new response. Stay firmly in character, address the user's latest message naturally, and do not mention this validation failure to the user.`
         });
       }
     }
@@ -159,25 +158,26 @@ export async function POST(request: NextRequest) {
     // ── Database Persistence (fire-and-forget) ──────────────────
     if (sessionId) {
       if (latestUserMessage) {
-        saveMessage(sessionId, {
+        await saveMessage(sessionId, {
           id: uuidv4(),
           role: 'user',
           content: latestUserMessage.content,
+          personaId: persona.id,
           timestamp: new Date().toISOString(),
-        }, 'solo').catch(() => {});
+        }, 'solo');
       }
 
       const assistantMsgId = uuidv4();
-      saveMessage(sessionId, {
+      await saveMessage(sessionId, {
         id: assistantMsgId,
         role: 'assistant',
         content: responseText,
         personaId: persona.id,
         personaName: persona.name,
         timestamp: new Date().toISOString(),
-      }, 'solo').catch(() => {});
+      }, 'solo');
 
-      extractAndSaveMemory(persona.id, sessionId, persona.name, responseText);
+      await extractAndSaveMemory(persona.id, sessionId, persona.name, responseText);
     }
 
     return NextResponse.json({ response: responseText, confidence });

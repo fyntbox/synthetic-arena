@@ -14,7 +14,6 @@ import { GlassCard } from "../../components/ui/GlassCard";
 import { LoadingSpinner } from "../../components/ui/LoadingSpinner";
 import {
   Brain,
-  Dna,
   MessageSquare,
   Zap,
   Heart,
@@ -61,16 +60,6 @@ export function EmpathyMappingPanel({
     (p) => (chatHistories[p.id]?.length ?? 0) > 0,
   );
 
-  // Personas with enough data for a map
-  const interviewedPersonas = personas.filter(
-    (p) => (chatHistories[p.id]?.length ?? 0) >= MIN_MESSAGES,
-  );
-
-  // Personas who started but don't have enough data
-  const incompletePersonas = interactedPersonas.filter(
-    (p) => (chatHistories[p.id]?.length ?? 0) < MIN_MESSAGES,
-  );
-
   const uninterviewedPersonas = personas.filter(
     (p) => (chatHistories[p.id]?.length ?? 0) === 0,
   );
@@ -78,10 +67,10 @@ export function EmpathyMappingPanel({
   const hasAnyInterviews = interactedPersonas.length > 0;
 
   return (
-    <div className="p-6 h-full overflow-y-auto scrollbar-thin">
+    <div className={`p-6 h-full overflow-y-auto scrollbar-thin container mx-auto ${!hasAnyInterviews ? 'flex flex-col' : ''}`}>
       {/* ─── No Interviews Yet: Full Empty State ─── */}
       {!hasAnyInterviews && (
-        <div className="flex flex-col items-center justify-center py-32 animate-fadeIn">
+        <div className="flex-1 flex flex-col items-center justify-center animate-fadeIn">
           <div className="w-24 h-24 rounded-[6px] bg-(--color-primary)/5 border border-(--color-primary)/10 flex items-center justify-center mb-6">
             <MessageCircle className="w-12 h-12 text-(--color-primary)/40" />
           </div>
@@ -91,13 +80,19 @@ export function EmpathyMappingPanel({
           <p className="text-sm text-[var(--color-text-muted)] max-w-md text-center mb-8 leading-relaxed">
             Empathy maps are the foundation of persona synthesis. Conduct at least 5 interviews (minimum {MIN_MESSAGES} messages each) to acquire the deep behavioral data needed to generate your population.
           </p>
+
+          <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-red-500/5 border border-red-500/10 mb-8">
+            <span className="text-[12px] font-bold text-red-400">
+              {interactedPersonas.length} / 5 Interviews Completed
+            </span>
+          </div>
+
           <button
             onClick={onNavigateToChat}
             className="btn-experience-primary px-6 py-3 text-sm"
           >
             <MessageSquare className="w-4 h-4" />
             <span>Start Interview</span>
-            <ArrowRight className="w-4 h-4" />
           </button>
         </div>
       )}
@@ -107,7 +102,7 @@ export function EmpathyMappingPanel({
         <>
           <div className="mb-8">
             <h2 className="text-2xl font-bold text-[var(--color-text)] mb-2">
-              Empathy Mapping
+              Empathy Map
             </h2>
             <p className="text-[var(--color-text-muted)] text-sm text-balance">
               Deep dive into the mental models, fears, and aspirations of your
@@ -116,7 +111,7 @@ export function EmpathyMappingPanel({
             </p>
           </div>
           {/* Per-persona empathy maps */}
-          <div className="space-y-8 mb-12">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 mb-12">
             {interactedPersonas.map((persona) => {
               const map = empathyMaps[persona.id];
               const isGenerating = generatingForPersonaId === persona.id;
@@ -129,6 +124,7 @@ export function EmpathyMappingPanel({
                     {/* Persona Header */}
                     <div className="flex items-center justify-between mb-6 pb-4 border-b border-[var(--color-border)]">
                       <div className="flex items-center gap-4">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={`https://i.pravatar.cc/150?u=${persona.id}`}
                           alt={persona.name}
@@ -307,7 +303,7 @@ export function EmpathyMappingPanel({
                         </p>
                         <p className="text-xs text-[var(--color-text-muted)]">
                           Interview depth is sufficient ({messageCount}{" "}
-                          messages). Click "Generate Map" to start analysis.
+                          messages). Click &quot;Generate Map&quot; to start analysis.
                         </p>
                       </div>
                     ) : null}
@@ -333,6 +329,7 @@ export function EmpathyMappingPanel({
                     className="p-4 border-[var(--color-border)] bg-[var(--color-surface)] opacity-60"
                   >
                     <div className="flex items-center gap-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={`https://i.pravatar.cc/150?u=${persona.id}`}
                         alt={persona.name}
@@ -401,7 +398,7 @@ function EmpathyQuadrant({
             key={i}
             className={`text-xs text-[var(--color-text-secondary)] leading-relaxed border-l ${borderColor} pl-3 ${italic ? "italic" : ""}`}
           >
-            {italic ? `"${point}"` : point}
+            {italic ? <>&quot;{point}&quot;</> : point}
           </li>
         ))}
       </ul>

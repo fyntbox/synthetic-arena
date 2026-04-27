@@ -17,7 +17,8 @@ import {
   ArrowLeft,
   RefreshCw,
   Sparkles,
-  Search
+  Search,
+  Compass
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 
@@ -36,8 +37,10 @@ interface SimulationToolbarProps {
 const MODES: Array<{ id: SimulationMode; icon: React.ReactNode; label: string; description: string }> = [
   { id: 'graph', icon: <Activity className="w-4 h-4" />, label: 'Network', description: 'Network visualization' },
   { id: 'solo-chat', icon: <MessageSquare className="w-4 h-4" />, label: 'User Interview', description: '1:1 research' },
-  { id: 'empathy-mapping', icon: <Brain className="w-4 h-4" />, label: 'Empathy Mapping', description: 'User mental models' },
+  { id: 'empathy-mapping', icon: <Brain className="w-4 h-4" />, label: 'Empathy Map', description: 'User mental models' },
+  { id: 'clusters', icon: <Search className="w-4 h-4" />, label: 'User Segments', description: 'Insights and Groups' },
   { id: 'personas', icon: <UserCircle className="w-4 h-4" />, label: 'Personas', description: 'Synthetic user profiles' },
+  { id: 'strategy', icon: <Compass className="w-4 h-4" />, label: 'Problem & Strategy', description: 'Problem statement and product direction' },
 ];
 
 /** Inline tab buttons — designed to be placed inside the Header center slot */

@@ -9,11 +9,7 @@ export default function SeedsPage() {
   const [uploadText, setUploadText] = useState('');
   const [uploadSource, setUploadSource] = useState('');
 
-  useEffect(() => {
-    fetchSeeds();
-  }, []);
-
-  const fetchSeeds = async () => {
+  const fetchSeeds = React.useCallback(async () => {
     try {
       const res = await fetch('/api/seeds');
       const data = await res.json();
@@ -25,7 +21,11 @@ export default function SeedsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchSeeds();
+  }, [fetchSeeds]);
 
   const handleUpload = async () => {
     if (!uploadText) return;

@@ -60,6 +60,7 @@ model Persona {
   personality   String   @default("")
   empathyMap    Json     @default("{}") @map("empathy_map")
   isVerified    Boolean  @default(false) @map("is_verified")
+  status        String   @default("active")
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   session       Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
@@ -70,6 +71,7 @@ model Persona {
 
   interactionsFrom AgentInteraction[] @relation("InteractionFromPersona")
   interactionsTo   AgentInteraction[] @relation("InteractionToPersona")
+  clusterAgents    ClusterAgent[]
 
   @@index([sessionId], name: "idx_personas_session_id")
   @@map("personas")
@@ -128,6 +130,8 @@ model Simulation {
   usages        Usage[]
   evaluations   Evaluation[]
   simulationAgents SimulationAgent[]
+  clusters      Cluster[]
+  strategies    Strategy[]
 
   @@index([sessionId], name: "idx_simulations_session_id")
   @@index([status], name: "idx_simulations_status")
@@ -289,4 +293,111 @@ model RealitySeed {
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   @@map("reality_seeds")
+}
+
+model Cluster {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  simulationId   String   @map("simulation_id") @db.Uuid
+  title          String
+  summary        String
+  size           Int
+  emotionalTone  Json     @default("{}") @map("emotional_tone")
+  keyPatterns    Json     @default("[]") @map("key_patterns")
+  conflicts      Json     @default("[]")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  simulation     Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  quotes         ClusterQuote[]
+  agents         ClusterAgent[]
+
+  @@index([simulationId], name: "idx_clusters_simulation")
+  @@map("clusters")
+}
+
+model ClusterQuote {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clusterId  String   @map("cluster_id") @db.Uuid
+  quote      String
+
+  cluster    Cluster  @relation(fields: [clusterId], references: [id], onDelete: Cascade)
+
+  @@index([clusterId], name: "idx_cluster_quotes_cluster")
+  @@map("cluster_quotes")
+}
+
+model ClusterAgent {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clusterId  String   @map("cluster_id") @db.Uuid
+  agentId    String   @map("agent_id") @db.Uuid
+
+  cluster    Cluster  @relation(fields: [clusterId], references: [id], onDelete: Cascade)
+  agent      Persona  @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@index([clusterId], name: "idx_cluster_agents_cluster")
+  @@index([agentId], name: "idx_cluster_agents_agent")
+  @@map("cluster_agents")
+}
+
+model Strategy {
+  id               String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  simulationId     String               @map("simulation_id") @db.Uuid
+  title            String
+  problemStatement String               @map("problem_statement")
+  priorities       Json                 @default("[]")  // design priorities array
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz
+
+  simulation       Simulation           @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  goals            StrategyGoal[]
+  opportunities    StrategyOpportunity[]
+  ideas            StrategyIdea[]
+  principles       StrategyPrinciple[]
+
+  @@index([simulationId], name: "idx_strategies_simulation")
+  @@map("strategies")
+}
+
+model StrategyGoal {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  strategyId String   @map("strategy_id") @db.Uuid
+  type       String   // user | business
+  content    String
+
+  strategy   Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  @@index([strategyId], name: "idx_strategy_goals_strategy")
+  @@map("strategy_goals")
+}
+
+model StrategyOpportunity {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  strategyId String   @map("strategy_id") @db.Uuid
+  content    String
+
+  strategy   Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  @@index([strategyId], name: "idx_strategy_opportunities_strategy")
+  @@map("strategy_opportunities")
+}
+
+model StrategyIdea {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  strategyId  String   @map("strategy_id") @db.Uuid
+  title       String
+  description String
+
+  strategy    Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  @@index([strategyId], name: "idx_strategy_ideas_strategy")
+  @@map("strategy_ideas")
+}
+
+model StrategyPrinciple {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  strategyId String   @map("strategy_id") @db.Uuid
+  content    String
+
+  strategy   Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  @@index([strategyId], name: "idx_strategy_principles_strategy")
+  @@map("strategy_principles")
 }
