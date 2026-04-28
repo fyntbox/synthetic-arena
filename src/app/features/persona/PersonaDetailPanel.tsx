@@ -73,7 +73,7 @@ export function PersonaDetailPanel({
               className="w-16 h-16 rounded-[6px] flex items-center justify-center overflow-hidden border-2"
               style={{ borderColor: color.bg }}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {}
               <img
                 src={`https://i.pravatar.cc/150?u=${persona.id}`}
                 alt={persona.name}
@@ -81,13 +81,13 @@ export function PersonaDetailPanel({
               />
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-[var(--color-text)]">
+              <h3 className="text-lg font-semibold text-(--color-text)">
                 {persona.name}
               </h3>
-              <p className="text-xs text-[var(--color-text-muted)] mb-1">
+              <p className="text-[13px] text-(--color-text-muted) mb-1">
                 {persona.age} · {persona.archetype}
               </p>
-              <div className="flex items-center gap-1.5 text-[10px] text-indigo-500 font-bold">
+              <div className="flex items-center gap-1.5 text-[13px] text-indigo-500 font-semibold">
                 <Briefcase className="w-3 h-3" />
                 {persona.role}
               </div>
@@ -105,19 +105,19 @@ export function PersonaDetailPanel({
         {/* Full Content State */}
         <>
           {/* Background */}
-          <p className="text-sm text-[var(--color-text-secondary)] mb-6 leading-relaxed">
+          <p className="text-sm text-(--color-text-secondary) mb-6 ">
             {persona.background}
           </p>
 
           {/* Tech Comfort */}
           <div className="mb-6">
-            <div className="flex justify-between text-xs text-[var(--color-text-muted)] mb-1.5">
+            <div className="flex justify-between text-[13px] text-(--color-text-muted) mb-1.5">
               <span>Tech Comfort</span>
-              <span className="font-sans font-bold text-[var(--color-text)]">
+              <span className="font-sans font-semibold text-(--color-text)">
                 {persona.techComfort}/10
               </span>
             </div>
-            <div className="h-2 rounded-full bg-[var(--color-border)] overflow-hidden">
+            <div className="h-2 rounded-full bg-(--color-border) overflow-hidden">
               <div
                 className="h-full rounded-full transition-all duration-700"
                 style={{
@@ -130,14 +130,14 @@ export function PersonaDetailPanel({
 
           {/* Goals */}
           <div className="mb-6">
-            <h4 className="text-xs font-bold text-[var(--color-text-muted)]  tracking-wider mb-3 flex items-center gap-2">
+            <h4 className="text-[13px] font-semibold text-(--color-text-muted) mb-3 flex items-center gap-2">
               <Target className="w-3.5 h-3.5 text-indigo-500" /> Goals
             </h4>
             <div className="space-y-2">
               {(persona.goals || []).map((goal, i) => (
                 <div
                   key={i}
-                  className="flex items-start gap-2 text-sm text-[var(--color-text-secondary)]"
+                  className="flex items-start gap-2 text-sm text-(--color-text-secondary)"
                 >
                   <span
                     className="mt-1.5 w-1 h-1 rounded-full shrink-0"
@@ -151,7 +151,7 @@ export function PersonaDetailPanel({
 
           {/* Frustrations */}
           <div className="mb-6">
-            <h4 className="text-xs font-bold text-[var(--color-text-muted)]  tracking-wider mb-3 flex items-center gap-2">
+            <h4 className="text-[13px] font-semibold text-(--color-text-muted) mb-3 flex items-center gap-2">
               <AlertCircle className="w-3.5 h-3.5 text-red-500" /> Frustrations
             </h4>
             <div className="space-y-2">
@@ -170,7 +170,7 @@ export function PersonaDetailPanel({
           {/* Responsibilities */}
           {persona.responsibilities.length > 0 && (
             <div className="mb-4">
-              <h4 className="text-[10px] font-bold text-white/30  mb-2 flex items-center gap-2">
+              <h4 className="text-[13px] font-semibold text-white/30 mb-2 flex items-center gap-2">
                 <ListChecks className="w-3 h-3 text-indigo-400" />{" "}
                 Responsibilities
               </h4>
@@ -178,7 +178,7 @@ export function PersonaDetailPanel({
                 {persona.responsibilities.map((item, i) => (
                   <div
                     key={i}
-                    className="text-xs text-white/60 leading-relaxed border-l border-indigo-500/20 pl-3"
+                    className="text-[13px] text-white/60 border-l border-indigo-500/20 pl-3"
                   >
                     {item}
                   </div>
@@ -190,7 +190,7 @@ export function PersonaDetailPanel({
           {/* Technical Interests */}
           {persona.technicalInterests.length > 0 && (
             <div className="mb-5">
-              <h4 className="text-[10px] font-bold text-white/30  mb-2 flex items-center gap-2">
+              <h4 className="text-[13px] font-semibold text-white/30 mb-2 flex items-center gap-2">
                 <Terminal className="w-3 h-3 text-emerald-400" /> Technical
                 Interests
               </h4>
@@ -198,7 +198,7 @@ export function PersonaDetailPanel({
                 {persona.technicalInterests.map((interest, i) => (
                   <span
                     key={i}
-                    className="inline-block rounded-[6px] border border-emerald-500/10 bg-emerald-500/5 px-2.5 py-1 text-[10px] text-emerald-400/70"
+                    className="inline-block rounded-[6px] border border-emerald-500/10 bg-emerald-500/5 px-2.5 py-1 text-[13px] text-emerald-400/70"
                   >
                     {interest}
                   </span>
@@ -207,7 +207,7 @@ export function PersonaDetailPanel({
               {onGenerateMap && (
                 <button
                   onClick={() => onGenerateMap(persona.id)}
-                  className="btn-experience-primary px-4 py-2 text-xs"
+                  className="btn-experience-primary px-4 py-2 text-[13px]"
                 >
                   <Brain className="w-3.5 h-3.5" />
                   <span>Generate Map</span>
@@ -218,14 +218,14 @@ export function PersonaDetailPanel({
 
           {/* Behavioral Biases */}
           <div className="mb-6">
-            <h4 className="text-[10px] font-bold text-[var(--color-text-muted)]  mb-3 flex items-center gap-2">
+            <h4 className="text-[13px] font-semibold text-(--color-text-muted) mb-3 flex items-center gap-2">
               <Brain className="w-3 h-3 text-violet-500" /> Behavioral Biases
             </h4>
             <div className="flex flex-wrap gap-1.5">
               {(persona.behavioralBiases || []).map((bias, i) => (
                 <span
                   key={i}
-                  className="inline-block rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 text-[10px] text-[var(--color-text-secondary)] font-medium"
+                  className="inline-block rounded-[6px] border border-(--color-border) bg-(--color-surface) px-2.5 py-1 text-[13px] text-(--color-text-secondary) font-medium"
                 >
                   {bias}
                 </span>
@@ -236,25 +236,25 @@ export function PersonaDetailPanel({
           {/* Relationships */}
           {relations.length > 0 && (
             <div className="mb-6">
-              <h4 className="text-[10px] font-bold text-[var(--color-text-muted)]  mb-4 flex items-center gap-2">
-                <Network className="w-3 h-3 text-[var(--color-text-muted)]" />{" "}
+              <h4 className="text-[13px] font-semibold text-(--color-text-muted) mb-4 flex items-center gap-2">
+                <Network className="w-3 h-3 text-(--color-text-muted)" />{" "}
                 Network & Relations
               </h4>
               <div className="space-y-2">
                 {relations.map((rel, i) => (
                   <div
                     key={i}
-                    className="flex items-center gap-3 text-xs bg-[var(--color-surface)] rounded-[6px] p-3 border border-[var(--color-border)]"
+                    className="flex items-center gap-3 text-[13px] bg-(--color-surface) rounded-[6px] p-3 border border-(--color-border)"
                   >
                     <div className="flex-1">
-                      <span className="text-[var(--color-text-muted)] text-[10px] mr-2">
+                      <span className="text-(--color-text-muted) text-[13px] mr-2">
                         {rel.direction === "outgoing" ? "→" : "←"}
                       </span>
-                      <span className="text-[var(--color-text-secondary)] font-bold capitalize">
+                      <span className="text-(--color-text-secondary) font-semibold capitalize">
                         {rel.type.replace(/-/g, " ")}
                       </span>
                     </div>
-                    <div className="text-[var(--color-text-muted)] text-[10px] font-sans">
+                    <div className="text-(--color-text-muted) text-[13px] font-sans">
                       {rel.with}
                     </div>
                   </div>

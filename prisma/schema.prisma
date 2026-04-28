@@ -12,11 +12,16 @@ model User {
   id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email      String?    @unique
   name       String?
+  passwordHash String?  @map("password_hash")
   theme      String     @default("light")
   settings   Json       @default("{}")
   createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz
 
   sessions   Session[]
+  userFlows  UserFlow[]
+  taskFlows  TaskFlow[]
+  iaNodes    IaNode[]
+  iaEdges    IaEdge[]
 
   @@map("users")
 }
@@ -132,6 +137,11 @@ model Simulation {
   simulationAgents SimulationAgent[]
   clusters      Cluster[]
   strategies    Strategy[]
+  userFlows     UserFlow[]
+  taskFlows     TaskFlow[]
+  iaNodes       IaNode[]
+  iaEdges       IaEdge[]
+  designPrompts DesignPrompt[]
 
   @@index([sessionId], name: "idx_simulations_session_id")
   @@index([status], name: "idx_simulations_status")
@@ -400,4 +410,88 @@ model StrategyPrinciple {
 
   @@index([strategyId], name: "idx_strategy_principles_strategy")
   @@map("strategy_principles")
+}
+
+model UserFlow {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  simulationId String   @map("simulation_id") @db.Uuid
+  title        String
+  description  String?
+  steps        Json
+  confidence   String
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  simulation Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  userId       String?  @map("user_id") @db.Uuid
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([simulationId], name: "idx_user_flows_simulation")
+  @@map("user_flows")
+}
+
+model TaskFlow {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  simulationId        String   @map("simulation_id") @db.Uuid
+  name                String
+  relatedUserFlowStep String   @map("related_user_flow_step")
+  steps               Json
+  confidence          String
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  simulation Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  userId       String?  @map("user_id") @db.Uuid
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([simulationId], name: "idx_task_flows_simulation")
+  @@map("task_flows")
+}
+
+model IaNode {
+  id           String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  simulationId String @map("simulation_id") @db.Uuid
+  label        String
+  type         String
+  metadata     Json?  @default("{}")
+
+  simulation Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  userId       String?  @map("user_id") @db.Uuid
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([simulationId], name: "idx_ia_nodes_simulation")
+  @@map("ia_nodes")
+}
+
+model IaEdge {
+  id           String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  simulationId String  @map("simulation_id") @db.Uuid
+  source       String
+  target       String
+  label        String?
+
+  simulation Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  userId       String?  @map("user_id") @db.Uuid
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([simulationId], name: "idx_ia_edges_simulation")
+  @@map("ia_edges")
+}
+
+model DesignPrompt {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  simulationId String   @map("simulation_id") @db.Uuid
+  screenName   String   @map("screen_name")
+  context      String
+  userGoal     String   @map("user_goal")
+  layout       Json     @default("[]")
+  components   Json     @default("[]")
+  interactions Json     @default("[]")
+  designStyle  String   @map("design_style")
+  finalPrompt  String   @map("final_prompt")
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  simulation   Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+
+  @@index([simulationId], name: "idx_design_prompts_simulation")
+  @@map("design_prompts")
 }

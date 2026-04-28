@@ -3,24 +3,27 @@
  * Also provides Reset action.
  */
 
-'use client';
+"use client";
 
-import React from 'react';
-import { SimulationMode } from '../../lib/types';
-import { 
-  Activity, 
-  MessageSquare, 
-  Users, 
-  UserCircle, 
-  Brain, 
-  BarChart3, 
+import React from "react";
+import { SimulationMode } from "../../lib/types";
+import {
+  Activity,
+  MessageSquare,
+  Users,
+  UserCircle,
+  Brain,
+  BarChart3,
   ArrowLeft,
   RefreshCw,
   Sparkles,
   Search,
-  Compass
-} from 'lucide-react';
-import { motion } from 'framer-motion';
+  Compass,
+  Workflow,
+  FileBarChart,
+  Wand2,
+} from "lucide-react";
+import { motion } from "framer-motion";
 
 interface SimulationToolbarProps {
   mode: SimulationMode;
@@ -34,13 +37,66 @@ interface SimulationToolbarProps {
 }
 
 /** Mode configuration with icons and descriptions */
-const MODES: Array<{ id: SimulationMode; icon: React.ReactNode; label: string; description: string }> = [
-  { id: 'graph', icon: <Activity className="w-4 h-4" />, label: 'Network', description: 'Network visualization' },
-  { id: 'solo-chat', icon: <MessageSquare className="w-4 h-4" />, label: 'User Interview', description: '1:1 research' },
-  { id: 'empathy-mapping', icon: <Brain className="w-4 h-4" />, label: 'Empathy Map', description: 'User mental models' },
-  { id: 'clusters', icon: <Search className="w-4 h-4" />, label: 'User Segments', description: 'Insights and Groups' },
-  { id: 'personas', icon: <UserCircle className="w-4 h-4" />, label: 'Personas', description: 'Synthetic user profiles' },
-  { id: 'strategy', icon: <Compass className="w-4 h-4" />, label: 'Problem & Strategy', description: 'Problem statement and product direction' },
+const MODES: Array<{
+  id: SimulationMode;
+  icon: React.ReactNode;
+  label: string;
+  description: string;
+}> = [
+  {
+    id: "graph",
+    icon: <Activity className="w-4 h-4" />,
+    label: "Network",
+    description: "Network visualization",
+  },
+  {
+    id: "solo-chat",
+    icon: <MessageSquare className="w-4 h-4" />,
+    label: "User Interview",
+    description: "1:1 research",
+  },
+  {
+    id: "empathy-mapping",
+    icon: <Brain className="w-4 h-4" />,
+    label: "Empathy Map",
+    description: "User mental models",
+  },
+  {
+    id: "clusters",
+    icon: <Search className="w-4 h-4" />,
+    label: "User Segments",
+    description: "Insights and Groups",
+  },
+  {
+    id: "personas",
+    icon: <UserCircle className="w-4 h-4" />,
+    label: "Personas",
+    description: "Synthetic user profiles",
+  },
+  {
+    id: "strategy",
+    icon: <Compass className="w-4 h-4" />,
+    label: "Problem & Strategy",
+    description: "Problem statement and product direction",
+  },
+  {
+    id: "flows",
+    icon: <RefreshCw className="w-4 h-4" />,
+    label: "User Flow",
+    description: "Logical User Journeys",
+  },
+  {
+    id: "ia",
+    icon: <Workflow className="w-4 h-4" />,
+    label: "Structure",
+    description: "Visual Structure",
+  },
+  {
+    id: "design-prompts",
+    icon: <Wand2 className="w-4 h-4" />,
+    label: "Design Prompts",
+    description: "AI-ready design briefs for Stitch, Figma, v0",
+  },
 ];
 
 /** Inline tab buttons — designed to be placed inside the Header center slot */
@@ -58,12 +114,13 @@ export function SimulationToolbarTabs({
           key={m.id}
           onClick={() => onModeChange(m.id)}
           className={`
-            relative flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-semibold transition-colors duration-300 z-10
-            ${mode === m.id
-              ? 'text-(--color-bg)'
-              : 'text-(--color-text-muted) hover:text-(--color-text)'
-            }
-          `}
+ relative flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-[13px] font-semibold transition-colors duration-300 z-10
+ ${
+   mode === m.id
+     ? "text-(--color-bg)"
+     : "text-(--color-text-muted) hover:text-(--color-text)"
+ }
+ `}
           title={m.description}
         >
           {mode === m.id && (
@@ -96,28 +153,37 @@ export function SimulationToolbar({
   return (
     <div className="flex items-center justify-between px-4 py-3 border-b border-(--color-border) bg-(--color-bg)">
       {/* Left: Feature idea label + reset */}
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center gap-4 min-w-0">
         <button
           onClick={onReset}
-          className="text-xs text-(--color-text-muted) hover:text-(--color-text) transition-all px-3 py-1.5 rounded-[6px] hover:bg-(--color-surface) border border-(--color-border) flex items-center gap-2 shrink-0 font-bold"
-          title="Return to landing page"
+          className="text-[13px] text-(--color-text-muted) hover:text-(--color-text) transition-all px-3 py-1.5 rounded-[6px] hover:bg-(--color-surface) border border-(--color-border) flex items-center gap-2 shrink-0 font-semibold"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back</span>
         </button>
         <div className="flex items-center gap-2 min-w-0">
           <div className="min-w-0">
-            <h2 className="text-sm font-bold text-(--color-text) truncate max-w-[200px] sm:max-w-[300px]">
+            <h2 className="text-[13px] font-semibold text-(--color-text) truncate max-w-[200px] sm:max-w-[300px]">
               {featureIdea}
             </h2>
-            <p className="text-[10px] text-(--color-text-muted) font-medium">
-              Simulation Active • <span className={currentAgentCount < totalAgentCount ? "text-(--color-primary) font-bold" : ""}>{currentAgentCount}/{totalAgentCount} Agents Loaded</span>
-            </p>
           </div>
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-3">
+        <p className="text-[12px] text-(--color-text-muted) font-medium flex items-center gap-2 bg-(--color-surface) px-3 py-1.5 rounded-full border border-(--color-border)">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          Simulation Active •{" "}
+          <span
+            className={
+              currentAgentCount < totalAgentCount
+                ? "text-(--color-primary) font-semibold"
+                : "font-semibold text-(--color-text)"
+            }
+          >
+            {currentAgentCount}/{totalAgentCount} Agents
+          </span>
+        </p>
       </div>
     </div>
   );

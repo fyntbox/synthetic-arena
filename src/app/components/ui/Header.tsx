@@ -9,8 +9,10 @@ import {
   Settings,
   LogOut,
   History,
+  LogIn,
 } from "lucide-react";
 import { useTheme } from "../../hooks/useTheme";
+import { useRouter } from "next/navigation";
 
 interface HeaderProps {
   children?: React.ReactNode;
@@ -20,6 +22,24 @@ export function Header({ children }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const [user, setUser] = useState<{ name: string; email: string } | null>(
+    null,
+  );
+  const router = useRouter();
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((res) => res.json())
+      .then((data) => setUser(data.user || null))
+      .catch(() => setUser(null));
+  }, []);
+
+  const handleSignOut = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    setUser(null);
+    setIsProfileOpen(false);
+    router.push("/auth/signin");
+  };
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -52,22 +72,17 @@ export function Header({ children }: HeaderProps) {
               : "bg-black/5 border-black/10"
           }`}
         >
-          <div className={`w-3 h-3 rounded-sm ${isDark ? "bg-white" : "bg-black"}`} />
+          <div
+            className={`w-3 h-3 rounded-sm ${isDark ? "bg-white" : "bg-black"}`}
+          />
         </div>
         <div className="flex flex-col">
           <span
-            className={`text-[11px] font-sans tracking-[0.3em] font-bold  leading-none ${
-              isDark ? "text-indigo-400" : "text-indigo-600"
+            className={`text-md font-sans ] font-semibold ${
+              isDark ? "text-white" : "text-black"
             }`}
           >
-            Synthetic
-          </span>
-          <span
-            className={`text-[11px] font-sans tracking-[0.3em]  leading-none mt-1 ${
-              isDark ? "text-white/40" : "text-black/40"
-            }`}
-          >
-            Experience
+            Synex Flow
           </span>
         </div>
       </div>
@@ -87,142 +102,155 @@ export function Header({ children }: HeaderProps) {
           <Bell className="w-4 h-4" />
         </button>
 
-        <div ref={dropdownRef} className="relative">
-          <button
-            onClick={() => setIsProfileOpen(!isProfileOpen)}
-            className={`flex items-center gap-3 pl-6 border-l group cursor-pointer ${
-              isDark ? "border-white/10" : "border-black/10"
-            }`}
-          >
-            <div className="flex flex-col items-end">
-              <span
-                className={`text-[11px] font-semibold transition-colors ${
-                  isDark
-                    ? "text-white/90 group-hover:text-white"
-                    : "text-black/80 group-hover:text-black"
-                }`}
-              >
-                Research Director
-              </span>
-              <span
-                className={`text-[9px] font-sans ${
-                  isDark ? "text-white/30" : "text-black/30"
-                }`}
-              >
-                Enterprise Tier
-              </span>
-            </div>
-            <div className="relative">
-              <div className="w-9 h-9 rounded-full bg-linear-to-br from-indigo-500 to-purple-600 flex items-center justify-center p-[2px]">
-                <div
-                  className={`w-full h-full rounded-full flex items-center justify-center overflow-hidden ${
-                    isDark ? "bg-[#0a0a0a]" : "bg-white"
-                  }`}
-                >
-                  <img
-                    src="https://api.dicebear.com/7.x/shapes/svg?seed=Synthetic"
-                    alt="Avatar"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              </div>
-              <div
-                className={`absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 rounded-full ${
-                  isDark ? "border-[#0a0a0a]" : "border-white"
-                }`}
-              />
-            </div>
-            <ChevronDown
-              className={`w-3 h-3 transition-all duration-200 ${
-                isProfileOpen ? "rotate-180" : ""
-              } ${isDark ? "text-white/20 group-hover:text-white/40" : "text-black/20 group-hover:text-black/40"}`}
-            />
-          </button>
-
-          {/* Dropdown Menu */}
-          {isProfileOpen && (
-            <div
-              className={`absolute right-0 top-full mt-2 w-56 rounded-[6px] border border-(--color-border) overflow-hidden animate-fadeIn ${
-                theme === "dark"
-                  ? "bg-(--color-card-bg)"
-                  : "bg-white shadow-2xl"
+        {user ? (
+          <div ref={dropdownRef} className="relative">
+            <button
+              onClick={() => setIsProfileOpen(!isProfileOpen)}
+              className={`flex items-center gap-3 pl-6 border-l group cursor-pointer ${
+                isDark ? "border-white/10" : "border-black/10"
               }`}
             >
-              {/* Theme Toggle */}
-              <button
-                onClick={() => {
-                  toggleTheme();
-                  setIsProfileOpen(false);
-                }}
-                className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
-                  isDark
-                    ? "hover:bg-white/5 text-white/70 hover:text-white"
-                    : "hover:bg-black/5 text-black/70 hover:text-black"
-                }`}
-              >
-                {isDark ? (
-                  <Sun className="w-4 h-4 text-amber-400" />
-                ) : (
-                  <Moon className="w-4 h-4 text-indigo-500" />
-                )}
-                <div className="flex-1">
-                  <span className="text-xs font-semibold">Theme</span>
-                  <p
-                    className={`text-[10px] ${isDark ? "text-white/30" : "text-black/40"}`}
-                  >
-                    Switch to {isDark ? "Light" : "Dark"} mode
-                  </p>
-                </div>
-                <div
-                  className={`w-8 h-5 rounded-full flex items-center px-0.5 transition-colors ${
+              <div className="flex flex-col items-end">
+                <span
+                  className={`text-xs font-semibold transition-colors ${
                     isDark
-                      ? "bg-indigo-500 justify-end"
-                      : "bg-black/10 justify-start"
+                      ? "text-white/90 group-hover:text-white"
+                      : "text-black/80 group-hover:text-black"
                   }`}
                 >
-                  <div className="w-4 h-4 rounded-full bg-white" />
-                </div>
-              </button>
-
-              {/* Divider */}
-              <div className={`h-px ${isDark ? "bg-white/5" : "bg-black/5"}`} />
-
-              {/* Settings */}
-              <button
-                className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
-                  isDark
-                    ? "hover:bg-white/5 text-white/70 hover:text-white"
-                    : "hover:bg-black/5 text-black/70 hover:text-black"
-                }`}
-              >
-                <Settings className="w-4 h-4" />
-                <div className="flex-1">
-                  <span className="text-xs font-semibold">Settings</span>
-                  <p
-                    className={`text-[10px] ${isDark ? "text-white/30" : "text-black/40"}`}
+                  {user.name || "User"}
+                </span>
+                <span
+                  className={`text-xs font-sans ${
+                    isDark ? "text-white/30" : "text-black/30"
+                  }`}
+                >
+                  {user.email}
+                </span>
+              </div>
+              <div className="relative">
+                <div className="w-9 h-9 rounded-full bg-linear-to-br from-indigo-500 to-purple-600 flex items-center justify-center p-[2px]">
+                  <div
+                    className={`w-full h-full rounded-full flex items-center justify-center overflow-hidden ${
+                      isDark ? "bg-[#0a0a0a]" : "bg-white"
+                    }`}
                   >
-                    Preferences & configuration
-                  </p>
+                    <img
+                      src={`https://api.dicebear.com/7.x/shapes/svg?seed=${user.name || "User"}`}
+                      alt="Avatar"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
                 </div>
-              </button>
+                <div
+                  className={`absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 rounded-full ${
+                    isDark ? "border-[#0a0a0a]" : "border-white"
+                  }`}
+                />
+              </div>
+              <ChevronDown
+                className={`w-3 h-3 transition-all duration-200 ${
+                  isProfileOpen ? "rotate-180" : ""
+                } ${isDark ? "text-white/20 group-hover:text-white/40" : "text-black/20 group-hover:text-black/40"}`}
+              />
+            </button>
 
-              {/* Divider */}
-              <div className={`h-px ${isDark ? "bg-white/5" : "bg-black/5"}`} />
-
-              {/* Sign Out */}
-              <button
-                className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
-                  isDark
-                    ? "hover:bg-white/5 text-white/70 hover:text-white"
-                    : "hover:bg-black/5 text-black/70 hover:text-black"
+            {/* Dropdown Menu */}
+            {isProfileOpen && (
+              <div
+                className={`absolute right-0 top-full mt-2 w-56 rounded-[6px] border border-(--color-border) overflow-hidden animate-fadeIn ${
+                  theme === "dark" ? "bg-(--color-card-bg)" : "bg-white"
                 }`}
               >
-                <LogOut className="w-4 h-4" />
-                <span className="text-xs font-semibold">Sign Out</span>
-              </button>
-            </div>
-          )}
-        </div>
+                {/* Theme Toggle */}
+                <button
+                  onClick={() => {
+                    toggleTheme();
+                    setIsProfileOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
+                    isDark
+                      ? "hover:bg-white/5 text-white/70 hover:text-white"
+                      : "hover:bg-black/5 text-black/70 hover:text-black"
+                  }`}
+                >
+                  {isDark ? (
+                    <Sun className="w-4 h-4 text-amber-400" />
+                  ) : (
+                    <Moon className="w-4 h-4 text-indigo-500" />
+                  )}
+                  <div className="flex-1">
+                    <span className="text-xs font-semibold">Theme</span>
+                    <p
+                      className={`text-xs ${isDark ? "text-white/30" : "text-black/40"}`}
+                    >
+                      Switch to {isDark ? "Light" : "Dark"} mode
+                    </p>
+                  </div>
+                  <div
+                    className={`w-8 h-5 rounded-full flex items-center px-0.5 transition-colors ${
+                      isDark
+                        ? "bg-indigo-500 justify-end"
+                        : "bg-black/10 justify-start"
+                    }`}
+                  >
+                    <div className="w-4 h-4 rounded-full bg-white" />
+                  </div>
+                </button>
+
+                {/* Divider */}
+                <div
+                  className={`h-px ${isDark ? "bg-white/5" : "bg-black/5"}`}
+                />
+
+                {/* Settings */}
+                <button
+                  className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
+                    isDark
+                      ? "hover:bg-white/5 text-white/70 hover:text-white"
+                      : "hover:bg-black/5 text-black/70 hover:text-black"
+                  }`}
+                >
+                  <Settings className="w-4 h-4" />
+                  <div className="flex-1">
+                    <span className="text-xs font-semibold">Settings</span>
+                    <p
+                      className={`text-xs ${isDark ? "text-white/30" : "text-black/40"}`}
+                    >
+                      Preferences & configuration
+                    </p>
+                  </div>
+                </button>
+
+                {/* Divider */}
+                <div
+                  className={`h-px ${isDark ? "bg-white/5" : "bg-black/5"}`}
+                />
+
+                {/* Sign Out */}
+                <button
+                  onClick={handleSignOut}
+                  className={`w-full flex items-center gap-3 px-4 py-3 text-left transition-colors ${
+                    isDark
+                      ? "hover:bg-white/5 text-white/70 hover:text-white"
+                      : "hover:bg-black/5 text-black/70 hover:text-black"
+                  }`}
+                >
+                  <LogOut className="w-4 h-4" />
+                  <span className="text-xs font-semibold">Sign Out</span>
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <button
+            onClick={() => router.push("/auth/signin")}
+            className="flex items-center gap-2 px-4 py-2 bg-(--color-primary) text-(--color-bg) rounded-lg text-xs font-semibold hover:opacity-90 transition-all"
+          >
+            <LogIn className="w-4 h-4" />
+            Sign In
+          </button>
+        )}
       </div>
     </header>
   );

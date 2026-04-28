@@ -78,7 +78,7 @@ export function ChatPanel({
           className="w-9 h-9 rounded-full flex items-center justify-center overflow-hidden border-2"
           style={{ borderColor: color.bg }}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {}
           <img
             src={`https://i.pravatar.cc/150?u=${persona.id}`}
             alt={persona.name}
@@ -87,13 +87,13 @@ export function ChatPanel({
         </div>
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold text-white">{persona.name}</h3>
-          <p className="text-[11px] text-white/40">
+          <p className="text-[13px] text-white/40">
             {persona.archetype} · Tech: {persona.techComfort}/10
           </p>
         </div>
         <div className="flex items-center gap-1.5">
           <Circle className="w-2 h-2 fill-emerald-400 text-emerald-400 animate-pulse" />
-          <span className="text-[10px] text-white/30">Online</span>
+          <span className="text-[13px] text-white/30">Online</span>
         </div>
       </div>
 
@@ -107,7 +107,7 @@ export function ChatPanel({
                 className="w-16 h-16 rounded-[6px] flex items-center justify-center overflow-hidden border-2"
                 style={{ borderColor: color.bg }}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {}
                 <img
                   src={`https://i.pravatar.cc/150?u=${persona.id}`}
                   alt={persona.name}
@@ -117,20 +117,18 @@ export function ChatPanel({
               <h4 className="text-white/70 font-medium mb-1">
                 Interview {persona.name}
               </h4>
-              <p className="text-xs text-white/30 mb-4 max-w-md">
+              <p className="text-[13px] text-white/30 mb-4 max-w-md">
                 {persona.personality}
               </p>
               <div className="space-y-2 w-full max-w-sm">
-                <p className="text-[10px] text-white/20">
-                  Suggested Questions
-                </p>
+                <p className="text-[13px] text-white/20">Suggested Questions</p>
                 {suggestedQuestions.map((question, i) => (
                   <button
                     key={i}
                     onClick={() => {
                       setInput(question);
                     }}
-                    className="w-full text-left text-xs text-white/40 hover:text-white/60 px-3 py-2 rounded-[6px] border border-white/5 hover:border-white/10 hover:bg-white/5 transition-all"
+                    className="w-full text-left text-[13px] text-white/40 hover:text-white/60 px-3 py-2 rounded-[6px] border border-white/5 hover:border-white/10 hover:bg-white/5 transition-all"
                   >
                     {question}
                   </button>
@@ -147,18 +145,18 @@ export function ChatPanel({
             >
               <div
                 className={`
-                max-w-[80%] rounded-[6px] px-4 py-3 text-sm leading-relaxed
-                ${
-                  message.role === "user"
-                    ? "bg-(--color-primary)/20 text-white/90 border border-(--color-primary)/20 rounded-br-md"
-                    : "bg-white/5 text-white/80 border border-white/5 rounded-bl-md"
-                }
-              `}
+ max-w-[80%] rounded-[6px] px-4 py-3 text-sm 
+ ${
+   message.role === "user"
+     ? "bg-(--color-primary)/20 text-white/90 border border-(--color-primary)/20 rounded-br-md"
+     : "bg-white/5 text-white/80 border border-white/5 rounded-bl-md"
+ }
+ `}
               >
                 {/* Persona name for assistant messages */}
                 {message.role === "assistant" && (
                   <div className="flex items-center gap-2 mb-1.5 pb-1 border-b border-white/5">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {}
                     <img
                       src={`https://i.pravatar.cc/150?u=${persona.id}`}
                       className="w-5 h-5 rounded-full object-cover border"
@@ -166,7 +164,7 @@ export function ChatPanel({
                       alt=""
                     />
                     <span
-                      className="text-xs font-semibold"
+                      className="text-[13px] font-semibold"
                       style={{ color: color.bg }}
                     >
                       {persona.name}
@@ -174,7 +172,7 @@ export function ChatPanel({
                   </div>
                 )}
                 <p className="whitespace-pre-wrap">{message.content}</p>
-                <time className="block text-[10px] text-white/20 mt-1.5 text-right">
+                <time className="block text-[13px] text-white/20 mt-1.5 text-right">
                   {new Date(message.timestamp).toLocaleTimeString([], {
                     hour: "2-digit",
                     minute: "2-digit",
@@ -194,7 +192,7 @@ export function ChatPanel({
                     <div className="w-1.5 h-1.5 rounded-full bg-(--color-primary)/60 animate-[bounce_1s_infinite_200ms]" />
                     <div className="w-1.5 h-1.5 rounded-full bg-(--color-primary)/60 animate-[bounce_1s_infinite_400ms]" />
                   </div>
-                  <span className="text-[10px] font-bold text-(--color-primary)/60">
+                  <span className="text-[13px] font-semibold text-(--color-primary)/60">
                     {persona.name} is typing...
                   </span>
                 </div>
@@ -225,7 +223,7 @@ export function ChatPanel({
               className="rounded-[6px] px-4 py-2.5 text-sm font-medium text-force-white transition-all hover:scale-105 disabled:opacity-30 disabled:hover:scale-100"
               style={{
                 background: `linear-gradient(135deg, ${color.bg}, ${color.bg}cc)`,
-                boxShadow: `0 4px 16px ${color.glow}`,
+                // Removed boxShadow
               }}
             >
               Send

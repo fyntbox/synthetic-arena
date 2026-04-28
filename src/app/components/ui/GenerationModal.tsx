@@ -37,7 +37,7 @@ export function GenerationModal({
 
   return (
     <div className="fixed inset-0 z-[1000000] flex items-center justify-center p-4 bg-black/80 backdrop-blur-xl animate-fadeIn pointer-events-auto">
-      <GlassCard className="w-full max-w-md overflow-hidden bg-white dark:bg-[#0d0d0d] border-none shadow-2xl transition-all duration-500">
+      <GlassCard className="w-full max-w-md overflow-hidden bg-white dark:bg-[#0d0d0d] border-none transition-all duration-500">
         <div className="p-10 flex flex-col items-center text-center">
           {/* Enhanced Avatar Cluster Animation */}
           <div className="relative w-40 h-40 mb-10">
@@ -53,7 +53,7 @@ export function GenerationModal({
             {[...Array(4)].map((_, i) => (
               <div
                 key={i}
-                className="absolute w-12 h-12 rounded-full border-2 border-white dark:border-[#1a1a1a] overflow-hidden shadow-2xl animate-float"
+                className="absolute w-12 h-12 rounded-full border-2 border-white dark:border-[#1a1a1a] overflow-hidden animate-float"
                 style={{
                   top: `${50 + 55 * Math.sin((i * 90 * Math.PI) / 180)}%`,
                   left: `${50 + 55 * Math.cos((i * 90 * Math.PI) / 180)}%`,
@@ -75,20 +75,20 @@ export function GenerationModal({
             <div className="absolute inset-0 bg-violet-500/5 blur-[60px] rounded-full scale-125" />
           </div>
 
-          <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-3 tracking-tight">
+          <h3 className="text-2xl font-semibold text-gray-900 dark:text-white mb-3 ">
             {title}
           </h3>
-          <p className="text-sm text-gray-500 dark:text-white/40 max-w-[300px] leading-relaxed mb-10">
+          <p className="text-sm text-gray-500 dark:text-white/40 max-w-[300px] mb-10">
             {description}
           </p>
 
           {/* Premium Progress Bar */}
           <div className="w-full space-y-3 mb-10">
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-bold  text-indigo-500/80">
+              <span className="text-xs font-semibold text-indigo-500/80">
                 Population Syncing
               </span>
-              <span className="text-[10px] font-sans font-bold text-indigo-500 bg-indigo-500/10 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-sans font-semibold text-indigo-500 bg-indigo-500/10 px-2 py-0.5 rounded-full">
                 {currentCount} / {totalCount} Agents
               </span>
             </div>

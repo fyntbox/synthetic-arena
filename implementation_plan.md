@@ -25,6 +25,8 @@
 - [x] Solo Interview Chat
 - [x] Focus Group Discussion
 - [x] Insight Engine
+- [ ] Design Principles (Phase 2 Strategy Evolution)
+- [ ] Design Priorities (Phase 2 Strategy Evolution)
 
 ## Phase 3: Polish
 - [x] Animations & transitions

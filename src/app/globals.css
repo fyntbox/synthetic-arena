@@ -1,5 +1,5 @@
 /* ============================================
- * Global Styles — Synthetic Experience
+ * Global Styles — Synex Flow
  * Multi-Agent UX Simulator
  * ============================================ */
 
@@ -22,8 +22,8 @@ html.light {
   --color-input-bg: rgba(0, 0, 0, 0.02);
   --color-input-border: rgba(0, 0, 0, 0.08);
   --color-overlay: rgba(0, 0, 0, 0.3);
-  --scrollbar-thumb: rgba(0, 0, 0, 0.08);
-  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.15);
+  --scrollbar-thumb: rgba(0, 0, 0, 0.25);
+  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.4);
 }
 
 html.dark {
@@ -41,8 +41,8 @@ html.dark {
   --color-input-bg: rgba(255, 255, 255, 0.02);
   --color-input-border: rgba(255, 255, 255, 0.2);
   --color-overlay: rgba(0, 0, 0, 0.8);
-  --scrollbar-thumb: rgba(255, 255, 255, 0.05);
-  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.1);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.25);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.4);
 }
 
 /* ---- Base ---- */
@@ -52,7 +52,13 @@ body {
   padding: 0;
   background: var(--color-bg);
   color: var(--color-text);
-  font-family: var(--font-inter), 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family:
+    var(--font-inter),
+    "Inter",
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
@@ -62,14 +68,14 @@ body {
 
 /* Force all text to use Inter, even if font-mono is specified */
 .font-mono {
-  font-family: var(--font-inter), 'Inter', sans-serif !important;
+  font-family: var(--font-inter), "Inter", sans-serif !important;
 }
 
 .text-force-white {
   color: #ffffff !important;
 }
 
-button, 
+button,
 [role="button"],
 .cursor-pointer {
   cursor: pointer !important;
@@ -77,8 +83,8 @@ button,
 
 /* ---- Custom Scrollbar ---- */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -87,19 +93,16 @@ button,
 
 ::-webkit-scrollbar-thumb {
   background: var(--scrollbar-thumb);
-  border-radius: 20px;
-  border: 1px solid transparent;
+  border-radius: 10px;
   background-clip: padding-box;
-  transition: background 0.3s ease;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--scrollbar-thumb-hover);
-  background-clip: padding-box;
 }
 
 .scrollbar-thin::-webkit-scrollbar {
-  width: 2px;
+  width: 3px;
 }
 
 .scrollbar-thin::-webkit-scrollbar-thumb {
@@ -150,7 +153,8 @@ button,
 }
 
 @keyframes float {
-  0%, 100% {
+  0%,
+  100% {
     transform: translateY(0);
   }
   50% {
@@ -159,11 +163,12 @@ button,
 }
 
 @keyframes glow-pulse {
-  0%, 100% {
-    box-shadow: 0 0 20px rgba(99, 102, 241, 0.2);
+  0%,
+  100% {
+    opacity: 0.8;
   }
   50% {
-    box-shadow: 0 0 40px rgba(99, 102, 241, 0.4);
+    opacity: 1;
   }
 }
 
@@ -192,23 +197,33 @@ button,
 }
 
 @keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
 }
 
 @keyframes bounce {
-  0%, 100% { 
-    transform: translateY(-25%); 
-    animation-timing-function: cubic-bezier(0.8,0,1,1); 
+  0%,
+  100% {
+    transform: translateY(-25%);
+    animation-timing-function: cubic-bezier(0.8, 0, 1, 1);
   }
-  50% { 
-    transform: none; 
-    animation-timing-function: cubic-bezier(0,0,0.2,1); 
+  50% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
   }
 }
 
@@ -246,7 +261,6 @@ button,
   background: rgba(255, 255, 255, 0.03) !important;
   border: 1px solid rgba(255, 255, 255, 0.08) !important;
   border-radius: 12px !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3) !important;
 }
 
 .react-flow__controls-button {
@@ -275,10 +289,21 @@ button,
 /* ---- Background Gradient Mesh ---- */
 .bg-mesh {
   background:
-    radial-gradient(ellipse at 20% 50%, rgba(255, 255, 255, 0.03) 0%, transparent 50%),
-    radial-gradient(ellipse at 80% 20%, rgba(255, 255, 255, 0.02) 0%, transparent 50%),
+    radial-gradient(
+      ellipse at 20% 50%,
+      rgba(255, 255, 255, 0.03) 0%,
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse at 80% 20%,
+      rgba(255, 255, 255, 0.02) 0%,
+      transparent 50%
+    ),
     var(--color-bg);
-  background-size: 100% 100%, 100% 100%, 100% 100%;
+  background-size:
+    100% 100%,
+    100% 100%,
+    100% 100%;
 }
 
 html.light .bg-mesh {
@@ -306,56 +331,130 @@ html.light .bg-mesh {
  * ============================================ */
 
 /* Background overrides */
-html.light .bg-\[\#0a0a1a\] { background-color: #ffffff !important; }
-html.light .bg-\[\#0a0a0a\] { background-color: #ffffff !important; }
-html.light .bg-\[\#0a0a0a\]\/80 { background-color: rgba(255,255,255,0.85) !important; }
-html.light .bg-\[\#111\] { background-color: #ffffff !important; }
-html.light .bg-\[\#0d0d0d\] { background-color: #ffffff !important; }
-html.light .bg-\[\#0d0d0d\]\/50 { background-color: rgba(255,255,255,0.5) !important; }
-html.light .bg-white\/\[0\.02\] { background-color: rgba(0,0,0,0.02) !important; }
-html.light .bg-white\/\[0\.04\] { background-color: rgba(0,0,0,0.04) !important; }
-html.light .bg-white\/5 { background-color: rgba(0,0,0,0.03) !important; }
-html.light .bg-white\/10 { background-color: rgba(0,0,0,0.06) !important; }
-html.light .hover\:bg-white\/5:hover { background-color: rgba(0,0,0,0.03) !important; }
-html.light .hover\:bg-white\/\[0\.04\]:hover { background-color: rgba(0,0,0,0.04) !important; }
+html.light .bg-\[\#0a0a1a\] {
+  background-color: #ffffff !important;
+}
+html.light .bg-\[\#0a0a0a\] {
+  background-color: #ffffff !important;
+}
+html.light .bg-\[\#0a0a0a\]\/80 {
+  background-color: rgba(255, 255, 255, 0.85) !important;
+}
+html.light .bg-\[\#111\] {
+  background-color: #ffffff !important;
+}
+html.light .bg-\[\#0d0d0d\] {
+  background-color: #ffffff !important;
+}
+html.light .bg-\[\#0d0d0d\]\/50 {
+  background-color: rgba(255, 255, 255, 0.5) !important;
+}
+html.light .bg-white\/\[0\.02\] {
+  background-color: rgba(0, 0, 0, 0.02) !important;
+}
+html.light .bg-white\/\[0\.04\] {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+}
+html.light .bg-white\/5 {
+  background-color: rgba(0, 0, 0, 0.03) !important;
+}
+html.light .bg-white\/10 {
+  background-color: rgba(0, 0, 0, 0.06) !important;
+}
+html.light .hover\:bg-white\/5:hover {
+  background-color: rgba(0, 0, 0, 0.03) !important;
+}
+html.light .hover\:bg-white\/\[0\.04\]:hover {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+}
 
 /* Text overrides */
-html.light .text-white { color: #1a1a2e !important; }
-html.light .text-white\/90 { color: rgba(26,26,46,0.9) !important; }
-html.light .text-white\/80 { color: rgba(26,26,46,0.8) !important; }
-html.light .text-white\/70 { color: rgba(26,26,46,0.7) !important; }
-html.light .text-white\/60 { color: rgba(26,26,46,0.6) !important; }
-html.light .text-white\/55 { color: rgba(26,26,46,0.55) !important; }
-html.light .text-white\/50 { color: rgba(26,26,46,0.5) !important; }
-html.light .text-white\/40 { color: rgba(26,26,46,0.4) !important; }
-html.light .text-white\/35 { color: rgba(26,26,46,0.35) !important; }
-html.light .text-white\/30 { color: rgba(26,26,46,0.3) !important; }
-html.light .text-white\/25 { color: rgba(26,26,46,0.25) !important; }
-html.light .text-white\/20 { color: rgba(26,26,46,0.2) !important; }
-html.light .hover\:text-white:hover { color: #1a1a2e !important; }
-html.light .placeholder-white\/30::placeholder { color: rgba(26,26,46,0.3) !important; }
+html.light .text-white {
+  color: #1a1a2e !important;
+}
+html.light .text-white\/90 {
+  color: rgba(26, 26, 46, 0.9) !important;
+}
+html.light .text-white\/80 {
+  color: rgba(26, 26, 46, 0.8) !important;
+}
+html.light .text-white\/70 {
+  color: rgba(26, 26, 46, 0.7) !important;
+}
+html.light .text-white\/60 {
+  color: rgba(26, 26, 46, 0.6) !important;
+}
+html.light .text-white\/55 {
+  color: rgba(26, 26, 46, 0.55) !important;
+}
+html.light .text-white\/50 {
+  color: rgba(26, 26, 46, 0.5) !important;
+}
+html.light .text-white\/40 {
+  color: rgba(26, 26, 46, 0.4) !important;
+}
+html.light .text-white\/35 {
+  color: rgba(26, 26, 46, 0.35) !important;
+}
+html.light .text-white\/30 {
+  color: rgba(26, 26, 46, 0.3) !important;
+}
+html.light .text-white\/25 {
+  color: rgba(26, 26, 46, 0.25) !important;
+}
+html.light .text-white\/20 {
+  color: rgba(26, 26, 46, 0.2) !important;
+}
+html.light .hover\:text-white:hover {
+  color: #1a1a2e !important;
+}
+html.light .placeholder-white\/30::placeholder {
+  color: rgba(26, 26, 46, 0.3) !important;
+}
 
 /* Border overrides */
-html.light .border-white\/5 { border-color: rgba(0,0,0,0.06) !important; }
-html.light .border-white\/10 { border-color: rgba(0,0,0,0.08) !important; }
-html.light .border-white\/\[0\.02\] { border-color: rgba(0,0,0,0.04) !important; }
-html.light .border-dashed.border-white\/10 { border-color: rgba(0,0,0,0.1) !important; }
-html.light .hover\:border-white\/10:hover { border-color: rgba(0,0,0,0.1) !important; }
-html.light .hover\:border-white\/20:hover { border-color: rgba(0,0,0,0.15) !important; }
-html.light .focus\:border-white\/20:focus { border-color: rgba(0,0,0,0.15) !important; }
+html.light .border-white\/5 {
+  border-color: rgba(0, 0, 0, 0.06) !important;
+}
+html.light .border-white\/10 {
+  border-color: rgba(0, 0, 0, 0.08) !important;
+}
+html.light .border-white\/\[0\.02\] {
+  border-color: rgba(0, 0, 0, 0.04) !important;
+}
+html.light .border-dashed.border-white\/10 {
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+html.light .hover\:border-white\/10:hover {
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+html.light .hover\:border-white\/20:hover {
+  border-color: rgba(0, 0, 0, 0.15) !important;
+}
+html.light .focus\:border-white\/20:focus {
+  border-color: rgba(0, 0, 0, 0.15) !important;
+}
 
 /* Shadow overrides */
 
-
 /* Button overrides */
-html.light .bg-white.text-black { background-color: #1a1a2e !important; color: #ffffff !important; }
-html.light .bg-white.text-black:hover { background-color: #2a2a4e !important; }
-html.light .hover\:bg-white\/90:hover { background-color: #2a2a4e !important; }
-html.light .fill-black { fill: #ffffff !important; }
- 
+html.light .bg-white.text-black {
+  background-color: #1a1a2e !important;
+  color: #ffffff !important;
+}
+html.light .bg-white.text-black:hover {
+  background-color: #2a2a4e !important;
+}
+html.light .hover\:bg-white\/90:hover {
+  background-color: #2a2a4e !important;
+}
+html.light .fill-black {
+  fill: #ffffff !important;
+}
+
 /* Experience Primary Button */
 .btn-experience-primary {
-  @apply bg-(--color-primary) text-(--color-bg) font-bold rounded-[6px] hover:opacity-90 active:scale-[0.98] transition-all flex items-center justify-center gap-2;
+  @apply bg-(--color-primary) text-(--color-bg) font-semibold rounded-[6px] hover:opacity-90 active:scale-[0.98] transition-all flex items-center justify-center gap-2;
 }
 
 /* Experience Disabled Button */
@@ -369,8 +468,10 @@ html.light .btn-experience-disabled {
   border-color: rgba(0, 0, 0, 0.08) !important;
 }
 
-/* Card borders in light mode get subtle shadows */
-html.light .rounded-\[6px\].border { box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+/* Card borders in light mode */
+html.light .rounded-\[6px\].border {
+  box-shadow: none;
+}
 
 /* React Flow light overrides */
 html.light .react-flow__controls {

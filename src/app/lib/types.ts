@@ -102,7 +102,7 @@ export interface ChatMessage {
 // ============================================
 
 /** The current mode of the simulation view */
-export type SimulationMode = 'graph' | 'solo-chat' | 'empathy-mapping' | 'personas' | 'agent-selection' | 'clusters' | 'strategy';
+export type SimulationMode = 'graph' | 'solo-chat' | 'empathy-mapping' | 'personas' | 'agent-selection' | 'clusters' | 'strategy' | 'flows' | 'ia' | 'design-prompts';
 
 /** The dynamic state of a node in the graph based on relevance */
 export type NodeState = 'inactive' | 'candidate' | 'active' | 'speaking';

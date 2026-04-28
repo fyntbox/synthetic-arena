@@ -43,10 +43,10 @@ export function SystemCoreDetailPanel({
               <Cpu className="w-6 h-6 text-(--color-text)" />
             </div>
             <div>
-              <h2 className="text-[14px] font-bold  text-(--color-primary) mb-1">
+              <h2 className="text-[14px] font-semibold text-(--color-primary) mb-1">
                 System Core
               </h2>
-              <p className="text-[10px] text-(--color-text-muted) font-bold">
+              <p className="text-[13px] text-(--color-text-muted) font-semibold">
                 Simulation Intelligence
               </p>
             </div>
@@ -56,11 +56,9 @@ export function SystemCoreDetailPanel({
             <div className="bg-black/5 dark:bg-white/5 p-3 rounded-[6px] border border-(--color-border) flex items-center justify-between">
               <div className="flex items-center gap-2 text-(--color-text-muted)">
                 <Target className="w-3 h-3" />
-                <span className="text-[10px] font-bold">
-                  Active Agents
-                </span>
+                <span className="text-[13px] font-semibold">Active Agents</span>
               </div>
-              <p className="text-lg font-bold text-(--color-text)">
+              <p className="text-xl font-semibold text-(--color-text)">
                 {agentCount}
               </p>
             </div>
@@ -73,7 +71,7 @@ export function SystemCoreDetailPanel({
           <div>
             <div className="flex items-center gap-2 mb-4">
               <Database className="w-4 h-4 text-(--color-primary)" />
-              <h3 className="text-xs font-bold  text-(--color-text-muted)">
+              <h3 className="text-[13px] font-semibold text-(--color-text-muted)">
                 Reality Seeds
               </h3>
             </div>
@@ -84,7 +82,7 @@ export function SystemCoreDetailPanel({
                   className="p-3 bg-white dark:bg-white/5 rounded-[6px] border border-(--color-border) group hover:border-(--color-primary) transition-all flex items-center justify-between"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="text-(--color-text-muted) font-mono text-xs">
+                    <span className="text-(--color-text-muted) font-mono text-[13px]">
                       0{i + 1}
                     </span>
                     <p className="text-sm text-(--color-text) font-medium">
@@ -112,13 +110,13 @@ export function SystemCoreDetailPanel({
           <div>
             <div className="flex items-center gap-2 mb-4">
               <MessageSquare className="w-4 h-4 text-(--color-primary)" />
-              <h3 className="text-xs font-bold  text-(--color-text-muted)">
+              <h3 className="text-[13px] font-semibold text-(--color-text-muted)">
                 Simulation Prompt
               </h3>
             </div>
             <div className="p-4 bg-white dark:bg-white/5 rounded-[6px] border border-(--color-border) relative">
               <div className="absolute top-0 left-0 w-1 h-full bg-(--color-primary)" />
-              <p className="text-sm text-(--color-text) leading-relaxed whitespace-pre-wrap">
+              <p className="text-sm text-(--color-text) whitespace-pre-wrap">
                 {featureInput.idea}
               </p>
             </div>
@@ -128,32 +126,32 @@ export function SystemCoreDetailPanel({
           <div>
             <div className="flex items-center gap-2 mb-4">
               <Layers className="w-4 h-4 text-amber-500" />
-              <h3 className="text-xs font-bold  text-(--color-text-muted)">
+              <h3 className="text-[13px] font-semibold text-(--color-text-muted)">
                 Environment Config
               </h3>
             </div>
             <div className="grid grid-cols-1 gap-3">
               <div className="flex justify-between items-center py-2 border-b border-(--color-border)">
-                <span className="text-xs text-(--color-text-muted)">
+                <span className="text-[13px] text-(--color-text-muted)">
                   Synthesis Precision
                 </span>
-                <span className="text-xs font-bold text-(--color-text)">
+                <span className="text-[13px] font-semibold text-(--color-text)">
                   High Fidelity
                 </span>
               </div>
               <div className="flex justify-between items-center py-2 border-b border-(--color-border)">
-                <span className="text-xs text-(--color-text-muted)">
+                <span className="text-[13px] text-(--color-text-muted)">
                   Behavioral Consistency
                 </span>
-                <span className="text-xs font-bold text-(--color-text)">
+                <span className="text-[13px] font-semibold text-(--color-text)">
                   Strict
                 </span>
               </div>
               <div className="flex justify-between items-center py-2 border-b border-(--color-border)">
-                <span className="text-xs text-(--color-text-muted)">
+                <span className="text-[13px] text-(--color-text-muted)">
                   Memory State
                 </span>
-                <span className="text-xs font-bold text-(--color-text)">
+                <span className="text-[13px] font-semibold text-(--color-text)">
                   Persistent
                 </span>
               </div>
@@ -165,7 +163,7 @@ export function SystemCoreDetailPanel({
         <div className="p-6 bg-black/5 dark:bg-white/5 border-t border-(--color-border)">
           <div className="flex items-center gap-3 text-(--color-text-muted)">
             <Zap className="w-4 h-4 animate-pulse" />
-            <p className="text-[10px] font-medium ">
+            <p className="text-[13px] font-medium ">
               System functioning within normal parameters
             </p>
           </div>
@@ -187,7 +185,7 @@ export function SystemCoreDetailPanel({
               initial={{ scale: 0.9, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="relative w-full max-w-2xl max-h-[80vh] bg-(--color-card-bg) border border-(--color-border) rounded-[12px] shadow-2xl flex flex-col overflow-hidden"
+              className="relative w-full max-w-2xl max-h-[80vh] bg-(--color-card-bg) border border-(--color-border) rounded-[12px] flex flex-col overflow-hidden"
             >
               <div className="p-6 border-b border-(--color-border) flex items-center justify-between bg-black/5 dark:bg-white/5">
                 <div className="flex items-center gap-3">
@@ -195,10 +193,10 @@ export function SystemCoreDetailPanel({
                     <FileText className="w-5 h-5 text-(--color-primary)" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-(--color-text)">
+                    <h3 className="font-semibold text-(--color-text)">
                       {previewSeed}
                     </h3>
-                    <p className="text-[10px] text-(--color-text-muted)  font-bold">
+                    <p className="text-[13px] text-(--color-text-muted) font-semibold">
                       Reality Seed Content
                     </p>
                   </div>
@@ -210,9 +208,9 @@ export function SystemCoreDetailPanel({
                   <X className="w-5 h-5 text-(--color-text-muted)" />
                 </button>
               </div>
-              <div className="p-8 overflow-y-auto text-sm text-(--color-text) leading-relaxed font-mono whitespace-pre-wrap bg-(--color-bg)">
+              <div className="p-8 overflow-y-auto text-sm text-(--color-text) font-mono whitespace-pre-wrap bg-(--color-bg)">
                 {/* Simulated content preview */}
-                <span className="text-(--color-primary) opacity-40 font-bold block mb-4">
+                <span className="text-(--color-primary) opacity-40 font-semibold block mb-4">
                   // Source Context Extracted
                 </span>
                 This document serves as a "Reality Seed" for the current
@@ -225,7 +223,7 @@ export function SystemCoreDetailPanel({
                 set and narrative pressures as your real-world target audience.
                 {"\n\n"}
                 <div className="p-4 bg-black/5 dark:bg-white/5 rounded-[6px] border border-(--color-border) mt-4">
-                  <span className="text-[10px] font-bold  text-(--color-text-muted) mb-2 block">
+                  <span className="text-[13px] font-semibold text-(--color-text-muted) mb-2 block">
                     Extracted Meta-Signals
                   </span>
                   <ul className="space-y-2 list-disc list-inside">

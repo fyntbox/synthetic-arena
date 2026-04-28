@@ -21,12 +21,13 @@ const API_BASE = '';
  */
 export async function generatePersonas(
   featureInput: FeatureInput,
-  count?: number
+  count?: number,
+  sessionId?: string
 ): Promise<{ personas: Persona[]; sessionId: string }> {
   const response = await fetch(`${API_BASE}/api/generate-personas`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...featureInput, count }),
+    body: JSON.stringify({ ...featureInput, count, sessionId }),
   });
 
   if (!response.ok) {

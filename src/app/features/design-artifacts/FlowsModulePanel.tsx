@@ -1,0 +1,501 @@
+"use client";
+
+import React, { useEffect, useState, useMemo } from "react";
+import {
+  Sparkles,
+  Loader2,
+  CheckCircle2,
+  AlertTriangle,
+  AlertCircle,
+  RefreshCw,
+} from "lucide-react";
+import { motion } from "framer-motion";
+import { LoadingSpinner } from "../../components/ui/LoadingSpinner";
+import {
+  ReactFlow,
+  Background,
+  Controls,
+  Node,
+  Edge,
+  BackgroundVariant,
+  Handle,
+  Position,
+  MarkerType,
+  useReactFlow,
+  ReactFlowProvider,
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+
+interface FlowsModulePanelProps {
+  simulationId: string;
+}
+
+// Custom Node matching the design in the reference image
+const FlowChartNode = React.memo(({ data }: { data: any }) => {
+  const { label, shape, color, number } = data;
+
+  let bgClass = "bg-teal-400";
+  if (color === "pink") bgClass = "bg-pink-400";
+  if (color === "purple") bgClass = "bg-indigo-400";
+  if (color === "cyan") bgClass = "bg-cyan-400";
+  if (color === "green") bgClass = "bg-emerald-400";
+
+  // Badge color based on image (dark blue / indigo)
+  const badgeClass = "bg-indigo-900 text-white";
+
+  // Render diamond
+  if (shape === "diamond") {
+    return (
+      <div className="relative flex items-center justify-center w-36 h-36">
+        <div
+          className={`absolute inset-0 ${bgClass} transform rotate-45 rounded-sm`}
+        />
+        <div className="relative z-10 text-center text-white font-semibold text-[13px] px-6 max-w-[120px] break-words">
+          {label}
+        </div>
+        <Handle
+          type="target"
+          position={Position.Top}
+          className="opacity-0 w-1 h-1"
+          id="top"
+        />
+        <Handle
+          type="source"
+          position={Position.Bottom}
+          className="opacity-0 w-1 h-1"
+          id="bottom"
+        />
+        <Handle
+          type="source"
+          position={Position.Right}
+          className="opacity-0 w-1 h-1"
+          id="right"
+        />
+        <Handle
+          type="target"
+          position={Position.Left}
+          className="opacity-0 w-1 h-1"
+          id="left"
+        />
+      </div>
+    );
+  }
+
+  // Render rounded pill
+  if (shape === "rounded") {
+    return (
+      <div className="relative">
+        <div
+          className={`px-6 py-4 rounded-full ${bgClass} text-white font-semibold text-[13px] text-center min-w-[160px] max-w-[200px]`}
+        >
+          {label}
+        </div>
+        <Handle
+          type="target"
+          position={Position.Top}
+          className="opacity-0 w-1 h-1"
+          id="top"
+        />
+        <Handle
+          type="source"
+          position={Position.Bottom}
+          className="opacity-0 w-1 h-1"
+          id="bottom"
+        />
+        <Handle
+          type="source"
+          position={Position.Right}
+          className="opacity-0 w-1 h-1"
+          id="right"
+        />
+        <Handle
+          type="target"
+          position={Position.Left}
+          className="opacity-0 w-1 h-1"
+          id="left"
+        />
+      </div>
+    );
+  }
+
+  // Render default rectangle
+  return (
+    <div className="relative">
+      <div
+        className={`px-6 py-4 rounded-md ${bgClass} text-white font-semibold text-[13px] text-center min-w-[160px] max-w-[200px]`}
+      >
+        {label}
+      </div>
+      <Handle
+        type="target"
+        position={Position.Top}
+        className="opacity-0 w-1 h-1"
+        id="top"
+      />
+      <Handle
+        type="source"
+        position={Position.Bottom}
+        className="opacity-0 w-1 h-1"
+        id="bottom"
+      />
+      <Handle
+        type="source"
+        position={Position.Right}
+        className="opacity-0 w-1 h-1"
+        id="right"
+      />
+      <Handle
+        type="target"
+        position={Position.Left}
+        className="opacity-0 w-1 h-1"
+        id="left"
+      />
+    </div>
+  );
+});
+
+const nodeTypes = {
+  flowNode: FlowChartNode,
+};
+
+// Helper to determine node styling based on text
+function getNodeStyle(text: string, index: number) {
+  const s = text.toLowerCase();
+  let shape = "rectangle";
+  let color = "teal";
+
+  if (
+    s.includes("if") ||
+    s.includes("?") ||
+    s.includes("check") ||
+    s.includes("verify") ||
+    s.includes("success") ||
+    s.includes("validate") ||
+    s.includes("error")
+  ) {
+    shape = "diamond";
+    color = "purple";
+  } else if (
+    s.includes("process") ||
+    s.includes("renew") ||
+    s.includes("restore") ||
+    s.includes("end") ||
+    s.includes("start")
+  ) {
+    shape = "rounded";
+    color = "pink";
+  } else {
+    // alternate colors for rectangles
+    const rectColors = ["cyan", "teal", "green"];
+    color = rectColors[index % rectColors.length];
+  }
+
+  return { shape, color };
+}
+
+// Reusable function to build the nodes and edges for a linear flow
+function buildGraph(steps: string[], prefix: string) {
+  const nodes: Node[] = [];
+  const edges: Edge[] = [];
+
+  steps.forEach((step: string, i: number) => {
+    const { shape, color } = getNodeStyle(step, i);
+
+    nodes.push({
+      id: `${prefix}-${i}`,
+      type: "flowNode",
+      position: { x: i * 350 + 50, y: 300 }, // Horizontal spacing
+      data: { label: step, shape, color },
+      draggable: true,
+    });
+
+    if (i > 0) {
+      const prevStep = steps[i - 1];
+      const prevStyle = getNodeStyle(prevStep, i - 1);
+
+      // Main path from previous node to this node
+      edges.push({
+        id: `e-${prefix}-${i - 1}-${i}`,
+        source: `${prefix}-${i - 1}`,
+        target: `${prefix}-${i}`,
+        sourceHandle: "right",
+        targetHandle: "left",
+        type: "smoothstep",
+        label: prevStyle.shape === "diamond" ? "Yes" : undefined,
+        labelStyle:
+          prevStyle.shape === "diamond"
+            ? { fill: "#10b981", fontSize: 12, fontWeight: 700 }
+            : undefined, // Green Yes
+        labelBgStyle:
+          prevStyle.shape === "diamond"
+            ? { fill: "var(--color-bg)", fillOpacity: 0.8 }
+            : undefined,
+        markerEnd: { type: MarkerType.ArrowClosed, color: "#9ca3af" },
+        style: { stroke: "#9ca3af", strokeWidth: 2 },
+      });
+
+      // If previous was a diamond, add a "No" branch
+      if (prevStyle.shape === "diamond") {
+        const noNodeId = `${prefix}-no-${i - 1}`;
+        nodes.push({
+          id: noNodeId,
+          type: "flowNode",
+          position: { x: (i - 1) * 350 + 50, y: 550 }, // Drop down below the diamond
+          data: { label: "Reject / End", shape: "rounded", color: "pink" },
+          draggable: true,
+        });
+        edges.push({
+          id: `e-no-${prefix}-${i - 1}`,
+          source: `${prefix}-${i - 1}`,
+          target: noNodeId,
+          sourceHandle: "bottom",
+          targetHandle: "top",
+          type: "smoothstep",
+          label: "No",
+          labelStyle: { fill: "#ef4444", fontSize: 12, fontWeight: 700 }, // Red No
+          labelBgStyle: { fill: "var(--color-bg)", fillOpacity: 0.8 },
+          markerEnd: { type: MarkerType.ArrowClosed, color: "#ef4444" },
+          style: { stroke: "#ef4444", strokeWidth: 2 },
+        });
+      }
+    }
+  });
+
+  // Handle if the VERY LAST step was a diamond
+  if (steps.length > 0) {
+    const lastIndex = steps.length - 1;
+    const lastStep = steps[lastIndex];
+    const lastStyle = getNodeStyle(lastStep, lastIndex);
+
+    if (lastStyle.shape === "diamond") {
+      // Add a dummy "Yes" target
+      const yesNodeId = `${prefix}-yes-${lastIndex}`;
+      nodes.push({
+        id: yesNodeId,
+        type: "flowNode",
+        position: { x: (lastIndex + 1) * 350 + 50, y: 300 },
+        data: { label: "Success / Next", shape: "rounded", color: "pink" },
+        draggable: true,
+      });
+      edges.push({
+        id: `e-yes-${prefix}-${lastIndex}`,
+        source: `${prefix}-${lastIndex}`,
+        target: yesNodeId,
+        sourceHandle: "right",
+        targetHandle: "left",
+        type: "smoothstep",
+        label: "Yes",
+        labelStyle: { fill: "#10b981", fontSize: 12, fontWeight: 700 },
+        labelBgStyle: { fill: "var(--color-bg)", fillOpacity: 0.8 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: "#9ca3af" },
+        style: { stroke: "#9ca3af", strokeWidth: 2 },
+      });
+
+      // Add "No" branch
+      const noNodeId = `${prefix}-no-${lastIndex}`;
+      nodes.push({
+        id: noNodeId,
+        type: "flowNode",
+        position: { x: lastIndex * 350 + 50, y: 550 },
+        data: { label: "Reject / End", shape: "rounded", color: "pink" },
+        draggable: true,
+      });
+      edges.push({
+        id: `e-no-${prefix}-${lastIndex}`,
+        source: `${prefix}-${lastIndex}`,
+        target: noNodeId,
+        sourceHandle: "bottom",
+        targetHandle: "top",
+        type: "smoothstep",
+        label: "No",
+        labelStyle: { fill: "#ef4444", fontSize: 12, fontWeight: 700 },
+        labelBgStyle: { fill: "var(--color-bg)", fillOpacity: 0.8 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: "#ef4444" },
+        style: { stroke: "#ef4444", strokeWidth: 2 },
+      });
+    }
+  }
+
+  return { nodes, edges };
+}
+
+function FitViewHandler({ nodes }: { nodes: any[] }) {
+  const { fitView } = useReactFlow();
+  useEffect(() => {
+    if (nodes && nodes.length > 0) {
+      const timer = setTimeout(() => {
+        fitView({ padding: 0.2, duration: 800 });
+      }, 200);
+      return () => clearTimeout(timer);
+    }
+  }, [nodes, fitView]);
+  return null;
+}
+
+function FlowsModulePanelInner({ simulationId }: FlowsModulePanelProps) {
+  const [loading, setLoading] = useState(true);
+  const [generating, setGenerating] = useState(false);
+  const [userFlow, setUserFlow] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function fetchFlows() {
+    try {
+      setLoading(true);
+      const res = await fetch(`/api/flows/${simulationId}`);
+      if (!res.ok) throw new Error("Failed to fetch flows");
+      const data = await res.json();
+      if (data && data.userFlow) {
+        setUserFlow(data.userFlow);
+      }
+    } catch (err) {
+      console.error(err);
+      setError("Could not load user flows.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    fetchFlows();
+  }, [simulationId]);
+
+  const handleGenerate = async () => {
+    try {
+      setGenerating(true);
+      setError(null);
+      const res = await fetch(`/api/flows/generate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ simulationId }),
+      });
+      if (!res.ok) throw new Error("Failed to generate flows");
+      const data = await res.json();
+      setUserFlow(data.userFlow);
+    } catch (err) {
+      console.error(err);
+      setError("Failed to generate flows");
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const userFlowGraph = useMemo(() => {
+    if (!userFlow || !userFlow.steps) return { nodes: [], edges: [] };
+    return buildGraph(userFlow.steps, "u");
+  }, [userFlow]);
+
+  if (loading) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center p-6 h-full animate-fadeIn">
+        <LoadingSpinner size="lg" />
+        <p className="mt-4 text-[13px] font-medium text-(--color-text-muted) animate-pulse">
+          Loading Flows...
+        </p>
+      </div>
+    );
+  }
+  if (!userFlow) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full max-w-md mx-auto text-center p-6">
+        <div className="w-16 h-16 bg-(--color-primary)/10 rounded-full flex items-center justify-center mb-6">
+          <Sparkles className="w-8 h-8 text-(--color-primary)" />
+        </div>
+        <h2 className="text-xl font-semibold text-(--color-text) mb-2">
+          User Flow Engine
+        </h2>
+        <p className="text-sm text-(--color-text-muted) mb-8">
+          Generate diagram-based user journeys with logical branching.
+        </p>
+        <button
+          onClick={handleGenerate}
+          disabled={generating}
+          className="bg-(--color-primary) text-(--color-bg) px-6 py-3 rounded-lg font-semibold flex items-center gap-2 hover:opacity-90 disabled:opacity-50 transition-all"
+        >
+          {generating ? (
+            <LoadingSpinner size="sm" />
+          ) : (
+            <Sparkles className="w-5 h-5" />
+          )}
+          {generating ? "Generating Flows..." : "Generate Flows"}
+        </button>
+        {error && <p className="text-red-500 mt-4 text-sm">{error}</p>}
+      </div>
+    );
+  }
+
+  const confidenceIcon: Record<string, React.ReactNode> = {
+    high: <CheckCircle2 className="w-4 h-4 text-green-500" />,
+    medium: <AlertTriangle className="w-4 h-4 text-yellow-500" />,
+    low: <AlertCircle className="w-4 h-4 text-red-500" />,
+  };
+  const icon = confidenceIcon[userFlow.confidence] || null;
+
+  return (
+    <div className="flex flex-col h-full bg-(--color-bg) overflow-hidden relative">
+      {/* Top Header */}
+      <div className="flex flex-col z-10 relative">
+        <div className="flex items-center justify-between px-6 py-4">
+          <div className="flex items-center gap-4">
+            <div>
+              <h2 className="text-xl font-semibold text-(--color-text) flex items-center gap-2">
+                User Flow
+                <span className="flex items-center gap-1.5 text-[10px] font-medium px-2 py-0.5 bg-(--color-bg) rounded-full border border-(--color-border) text-(--color-text-muted)">
+                  {icon} {userFlow.confidence} Confidence
+                </span>
+              </h2>
+              <p className="text-[13px] text-(--color-text-muted)">
+                {userFlow.description}
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={handleGenerate}
+            disabled={generating}
+            className="flex items-center gap-2 px-4 py-2 bg-(--color-bg) border border-(--color-border) rounded-lg hover:bg-(--color-surface) transition-all text-sm font-semibold text-(--color-text)"
+          >
+            {generating ? (
+              <LoadingSpinner size="sm" />
+            ) : (
+              <RefreshCw className="w-4 h-4" />
+            )}
+            Regenerate
+          </button>
+        </div>
+      </div>
+
+      <div className="flex-1 relative">
+        <ReactFlow
+          nodes={userFlowGraph.nodes}
+          edges={userFlowGraph.edges}
+          nodeTypes={nodeTypes}
+          fitView
+          fitViewOptions={{ padding: 0.5 }}
+          minZoom={0.2}
+          maxZoom={2}
+          className="bg-transparent"
+        >
+          <FitViewHandler nodes={userFlowGraph.nodes} />
+          <Background
+            variant={BackgroundVariant.Dots}
+            gap={24}
+            size={1.5}
+            color="var(--color-text-muted)"
+            style={{ opacity: 0.2, backgroundColor: "transparent" }}
+          />
+          <Controls
+            className="bg-(--color-card-bg)! border-(--color-border)! !rounded-[6px] [&>button]:bg-transparent! [&>button]:border-(--color-border)! [&>button]:text-(--color-text-secondary)! [&>button:hover]:bg-(--color-surface)!"
+            showInteractive={false}
+          />
+        </ReactFlow>
+      </div>
+    </div>
+  );
+}
+
+export function FlowsModulePanel(props: any) {
+  return (
+    <ReactFlowProvider>
+      <FlowsModulePanelInner {...props} />
+    </ReactFlowProvider>
+  );
+}

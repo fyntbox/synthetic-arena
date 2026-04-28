@@ -95,7 +95,7 @@ Respond with ONLY the JSON object, no other text.`;
         'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
-        'X-Title': 'Synthetic Experience - Empathy Map',
+        'X-Title': 'Synex Flow - Empathy Map',
       },
       body: JSON.stringify({
         model: OPENROUTER_MODEL,

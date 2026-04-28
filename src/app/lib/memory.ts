@@ -107,7 +107,7 @@ async function extractMemory(
         'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
-        'X-Title': 'Synthetic Experience - Memory Extraction',
+        'X-Title': 'Synex Flow - Memory Extraction',
       },
       body: JSON.stringify({
         model: OPENROUTER_MODEL,

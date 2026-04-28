@@ -63,7 +63,7 @@ export function AgentSelectionPanel({
     <div className="flex flex-col h-full bg-(--color-bg) p-8 overflow-y-auto">
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-black dark:text-white mb-2">
+          <h2 className="text-xl font-semibold text-black dark:text-white mb-2">
             Select Active Agents
           </h2>
           <p className="text-black/50 dark:text-white/60">
@@ -74,7 +74,7 @@ export function AgentSelectionPanel({
         <button
           onClick={saveSelection}
           disabled={selectedIds.size === 0 || isSaving}
-          className={`px-6 py-2 rounded-[6px] font-bold text-sm shadow-lg ${
+          className={`px-6 py-2 rounded-[6px] font-semibold text-sm ${
             selectedIds.size > 0 && !isSaving
               ? "btn-experience-primary"
               : "btn-experience-disabled"
@@ -103,19 +103,19 @@ export function AgentSelectionPanel({
                   <h3 className="text-sm font-semibold text-black dark:text-white">
                     {persona.name}
                   </h3>
-                  <span className="text-[10px]  tracking-wider text-indigo-500 dark:text-indigo-300 font-medium">
+                  <span className="text-[13px] text-indigo-500 dark:text-indigo-300 font-medium">
                     {persona.archetype}
                   </span>
                 </div>
               </div>
-              <p className="text-xs text-black/50 dark:text-white/60 mb-3 line-clamp-2">
+              <p className="text-[13px] text-black/50 dark:text-white/60 mb-3 line-clamp-2">
                 {persona.background}
               </p>
               <div className="mt-auto flex flex-wrap gap-1.5">
                 {persona.behavioralBiases.slice(0, 2).map((bias, i) => (
                   <span
                     key={i}
-                    className="text-[9px] px-1.5 py-0.5 rounded-full bg-black/5 dark:bg-white/10 text-black/60 dark:text-white/70"
+                    className="text-[13px] px-1.5 py-0.5 rounded-full bg-black/5 dark:bg-white/10 text-black/60 dark:text-white/70"
                   >
                     {bias}
                   </span>

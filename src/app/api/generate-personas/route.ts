@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { idea, targetAudience, platform, pricing, count = 10 } = body;
+    const { idea, targetAudience, platform, pricing, count = 10, sessionId: existingSessionId } = body;
 
     if (!idea || typeof idea !== 'string') {
       return NextResponse.json(
@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
         'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
-        'X-Title': 'Synthetic Experience - UX Simulator',
+        'X-Title': 'Synex Flow - UX Simulator',
       },
       body: JSON.stringify({
         model: OPENROUTER_MODEL,
@@ -149,20 +149,27 @@ export async function POST(request: NextRequest) {
     const personas = parsePersonaResponse(content);
 
     // ── Database Persistence (fire-and-forget) ──────────────────
-    // Create a session and persist personas — non-blocking so the
-    // response is returned immediately even if DB is slow/unavailable
-    const sessionId = uuidv4();
-    const sessionTitle = sanitizedIdea.slice(0, 80);
-
-    createSession(sessionId, sessionTitle, sanitizedIdea).then(() => {
-      savePersonas(sessionId, personas).then(() => {
-        console.log(`[DB] Session ${sessionId} created with ${personas.length} personas`);
+    if (existingSessionId) {
+      savePersonas(existingSessionId, personas).then(() => {
+        console.log(`[DB] Added ${personas.length} personas to existing session ${existingSessionId}`);
+      }).catch((err) => {
+        console.error('[DB] Failed to persist personas:', err);
       });
-    }).catch((err) => {
-      console.error('[DB] Failed to persist session/personas:', err);
-    });
+      return NextResponse.json({ personas, sessionId: existingSessionId });
+    } else {
+      const sessionId = uuidv4();
+      const sessionTitle = sanitizedIdea.slice(0, 80);
 
-    return NextResponse.json({ personas, sessionId });
+      createSession(sessionId, sessionTitle, sanitizedIdea).then(() => {
+        savePersonas(sessionId, personas).then(() => {
+          console.log(`[DB] Session ${sessionId} created with ${personas.length} personas`);
+        });
+      }).catch((err) => {
+        console.error('[DB] Failed to persist session/personas:', err);
+      });
+
+      return NextResponse.json({ personas, sessionId });
+    }
   } catch (error) {
     console.error('Persona generation error:', error);
     return NextResponse.json(

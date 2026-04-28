@@ -12,6 +12,11 @@ import {
   MessageSquare,
   Brain,
   Users,
+  Sparkles,
+  Compass,
+  RefreshCw,
+  Workflow,
+  Wand2,
 } from "lucide-react";
 
 interface FeatureInputFormProps {
@@ -116,17 +121,17 @@ export function FeatureInputForm({
 
   return (
     <div className="w-full max-w-7xl mx-auto px-6 py-8 font-sans relative z-10">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16 items-stretch">
         {/* Left Panel: SYSTEM STATUS */}
-        <div className="bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-[6px] p-8 flex flex-col">
+        <div className="bg-(--color-card-bg) border border-(--color-border) rounded-[6px] p-8 flex flex-col">
           <div className="mb-8">
-            <h3 className="text-xs font-sans text-[var(--color-text-muted)] tracking-widest  mb-4">
+            <h3 className="text-[13px] font-sans text-(--color-text-muted) mb-4">
               System Status
             </h3>
-            <h1 className="text-3xl font-semibold mb-3 text-[var(--color-text)]">
+            <h1 className="text-3xl font-semibold mb-3 text-(--color-text)">
               Engine Standing By
             </h1>
-            <p className="text-[var(--color-text-secondary)] text-sm leading-relaxed">
+            <p className="text-(--color-text-secondary) text-sm ">
               Upload narrative seeds, analytical reports, policy drafts, or
               story fragments. The network, interviews, empathy maps, and
               synthetic personas will be generated from one console.
@@ -134,7 +139,7 @@ export function FeatureInputForm({
           </div>
 
           <div className="flex-1">
-            <h3 className="text-xs font-sans text-[var(--color-text-muted)] tracking-widest  mb-6">
+            <h3 className="text-[13px] font-sans text-(--color-text-muted) mb-6">
               Sequence
             </h3>
 
@@ -144,25 +149,49 @@ export function FeatureInputForm({
                   num: "01",
                   title: "Network",
                   icon: <Activity className="w-3.5 h-3.5" />,
-                  desc: "Visualize a living relationship graph of synthetic agents — their connections, tensions, and behavioral clusters.",
+                  desc: "Explore agent relationships, tensions, and behavioral patterns.",
                 },
                 {
                   num: "02",
                   title: "User Interview",
                   icon: <MessageSquare className="w-3.5 h-3.5" />,
-                  desc: "Conduct 1:1 research interviews with any agent to uncover motivations, pain points, and decision patterns.",
+                  desc: "Interview agents to uncover real motivations and pain points.",
                 },
                 {
                   num: "03",
                   title: "Empathy Mapping",
                   icon: <Brain className="w-3.5 h-3.5" />,
-                  desc: "Generate structured empathy maps (Says, Thinks, Does, Feels) from interview data to decode user mental models.",
+                  desc: "Decode user thoughts, feelings, and actions from interactions.",
                 },
                 {
                   num: "04",
                   title: "Personas",
                   icon: <Users className="w-3.5 h-3.5" />,
-                  desc: "Unlock high-fidelity synthetic user profiles with goals, frustrations, biases, and behavioral archetypes.",
+                  desc: "Generate realistic user profiles with goals and behaviors.",
+                },
+                {
+                  num: "05",
+                  title: "Problem & Strategy",
+                  icon: <Compass className="w-3.5 h-3.5" />,
+                  desc: "Define the core problem and product direction.",
+                },
+                {
+                  num: "06",
+                  title: "User Flow",
+                  icon: <RefreshCw className="w-3.5 h-3.5" />,
+                  desc: "Map clear, optimized user journeys.",
+                },
+                {
+                  num: "07",
+                  title: "Structure",
+                  icon: <Workflow className="w-3.5 h-3.5" />,
+                  desc: "Design the product’s information architecture.",
+                },
+                {
+                  num: "08",
+                  title: "Design Prompts",
+                  icon: <Wand2 className="w-3.5 h-3.5" />,
+                  desc: "Create ready-to-use UI prompts for design tools.",
                 },
               ].map((step, idx) => (
                 <div key={idx} className="flex gap-4">
@@ -170,10 +199,10 @@ export function FeatureInputForm({
                     {step.icon}
                   </div>
                   <div>
-                    <h4 className="text-sm font-semibold mb-1 text-[var(--color-text)] opacity-90">
+                    <h4 className="text-sm font-semibold mb-1 text-(--color-text) opacity-90">
                       {step.title}
                     </h4>
-                    <p className="text-xs text-[var(--color-text-muted)] leading-relaxed">
+                    <p className="text-[13px] text-(--color-text-muted) ">
                       {step.desc}
                     </p>
                   </div>
@@ -184,13 +213,13 @@ export function FeatureInputForm({
         </div>
 
         {/* Right Panel: ENGINE CONSOLE */}
-        <div className="bg-[var(--color-card-bg)] border border-[var(--color-border)] rounded-[6px] p-8 flex flex-col">
-          <div className="flex items-center justify-between mb-8">
+        <div className="bg-(--color-card-bg) border border-(--color-border) rounded-[6px] p-8 flex flex-col">
+          <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="text-xs font-sans text-[var(--color-text-muted)] tracking-widest  mb-2">
+              <h3 className="text-[13px] font-sans text-(--color-text-muted) mb-2">
                 Engine Console
               </h3>
-              <h2 className="text-2xl font-semibold text-[var(--color-text)]">
+              <h2 className="text-3xl font-semibold text-(--color-text)">
                 Seed the simulation
               </h2>
             </div>
@@ -205,7 +234,7 @@ export function FeatureInputForm({
                 );
                 setFileName("sample_scenario.txt");
               }}
-              className="text-[10px] font-sans text-(--color-primary) hover:opacity-80 transition-opacity  tracking-wider underline underline-offset-4"
+              className="text-[13px] font-sans text-(--color-primary) hover:opacity-80 transition-opacity underline underline-offset-4"
             >
               Use Sample Scenario
             </button>
@@ -217,13 +246,13 @@ export function FeatureInputForm({
           >
             {/* Section 01: Reality Seeds */}
             <div className="space-y-3">
-              <h4 className="text-[10px] font-sans text-[var(--color-text-muted)] tracking-widest ">
+              <h4 className="text-[13px] font-sans text-(--color-text-muted) ">
                 01 / Reality Seeds
               </h4>
 
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full h-40 rounded-[6px] border border-dashed border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-surface)]/80 transition-colors flex flex-col items-center justify-center cursor-pointer p-6 text-center group"
+                className="w-full h-40 rounded-[6px] border border-dashed border-(--color-border) bg-(--color-surface) hover:bg-(--color-surface)/80 transition-colors flex flex-col items-center justify-center cursor-pointer p-6 text-center group"
               >
                 <input
                   type="file"
@@ -235,7 +264,7 @@ export function FeatureInputForm({
                 {isUploadingSeed ? (
                   <div className="flex flex-col items-center">
                     <LoadingSpinner size="sm" />
-                    <p className="text-sm font-medium mt-3 text-[var(--color-text)]">
+                    <p className="text-sm font-medium mt-3 text-(--color-text)">
                       Processing Seed...
                     </p>
                   </div>
@@ -244,10 +273,10 @@ export function FeatureInputForm({
                     <div className="w-10 h-10 rounded-[6px] bg-green-500/20 text-green-500 flex items-center justify-center mb-3">
                       <Check className="w-5 h-5" />
                     </div>
-                    <p className="text-sm font-medium text-[var(--color-text)]">
+                    <p className="text-sm font-medium text-(--color-text)">
                       Seed Uploaded & Processed
                     </p>
-                    <p className="text-xs text-[var(--color-text-muted)] mt-1">
+                    <p className="text-[13px] text-(--color-text-muted) mt-1">
                       {seedContent.length} characters
                     </p>
                   </div>
@@ -256,10 +285,10 @@ export function FeatureInputForm({
                     <div className="w-12 h-12 rounded-[6px] bg-(--color-primary)/10 text-(--color-primary) flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
                       <Upload className="w-6 h-6" />
                     </div>
-                    <p className="text-sm font-medium text-[var(--color-text)] mb-2">
+                    <p className="text-sm font-medium text-(--color-text) mb-2">
                       Drag files here or click to browse
                     </p>
-                    <p className="text-xs text-[var(--color-text-muted)] max-w-sm mx-auto leading-relaxed">
+                    <p className="text-[13px] text-(--color-text-muted) max-w-sm mx-auto ">
                       Upload the source material that should drive ontology
                       extraction, graph construction, and the downstream
                       simulation.
@@ -271,21 +300,21 @@ export function FeatureInputForm({
 
             {/* Section 02: Simulation Prompt */}
             <div className="space-y-3 flex-1 flex flex-col">
-              <h4 className="text-[10px] font-sans text-[var(--color-text-muted)] tracking-widest ">
+              <h4 className="text-[13px] font-sans text-(--color-text-muted) ">
                 02 / Simulation Prompt
               </h4>
               <textarea
                 value={idea}
                 onChange={(e) => setIdea(e.target.value)}
                 placeholder="Forecast how the uploaded material evolves once agents begin reacting across public platforms, memory layers, and narrative pressure surfaces."
-                className="w-full h-[120px] flex-1 rounded-[6px] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-sm text-[var(--color-text)] placeholder-[var(--color-text-muted)] focus:border-(--color-primary)/50 focus:outline-none resize-none transition-colors"
+                className="w-full min-h-[200px] flex-1 rounded-[6px] border border-(--color-border) bg-(--color-surface) p-4 text-sm text-(--color-text) placeholder-(--color-text-muted) focus:border-(--color-primary)/50 focus:outline-none resize-none transition-colors"
                 disabled={showLoading}
               />
             </div>
 
             {/* Section 03: Number of Agents */}
             <div className="space-y-3">
-              <h4 className="text-[10px] font-sans text-[var(--color-text-muted)] tracking-widest ">
+              <h4 className="text-[13px] font-sans text-(--color-text-muted) ">
                 03 / Number of Agents
               </h4>
               <div className="grid grid-cols-4 gap-2">
@@ -297,20 +326,20 @@ export function FeatureInputForm({
                     disabled={showLoading}
                     className={`relative flex flex-col items-center py-3 px-2 rounded-[6px] border transition-all duration-200 ${
                       agentTier === tier.id
-                        ? "border-(--color-primary)/50 bg-(--color-primary)/10 text-[var(--color-text)]"
-                        : "border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)] hover:bg-[var(--color-surface)]/80 hover:border-[var(--color-border)]/80"
+                        ? "border-(--color-primary)/50 bg-(--color-primary)/10 text-(--color-text)"
+                        : "border-(--color-border) bg-(--color-surface) text-(--color-text-muted) hover:bg-(--color-surface)/80 hover:border-(--color-border)/80"
                     }`}
                   >
                     <span
-                      className={`text-lg font-bold font-sans ${
+                      className={`text-lg font-semibold font-sans ${
                         agentTier === tier.id
                           ? "text-(--color-primary)"
-                          : "text-[var(--color-text-muted)] opacity-50"
+                          : "text-(--color-text-muted) opacity-50"
                       }`}
                     >
                       {tier.agents}
                     </span>
-                    <span className="text-[10px] font-semibold mt-0.5">
+                    <span className="text-[13px] font-semibold mt-0.5">
                       {tier.label}
                     </span>
                     {agentTier === tier.id && (
@@ -325,7 +354,7 @@ export function FeatureInputForm({
             <button
               type="submit"
               disabled={!canSubmit}
-              className={`w-full py-4 rounded-[6px] font-bold text-sm flex items-center justify-center gap-3 mt-auto ${
+              className={`w-full py-4 rounded-[6px] font-semibold text-sm flex items-center justify-center gap-3 mt-auto ${
                 canSubmit ? "btn-experience-primary" : "btn-experience-disabled"
               }`}
             >
