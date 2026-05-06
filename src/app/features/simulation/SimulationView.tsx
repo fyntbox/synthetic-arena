@@ -67,6 +67,7 @@ export function SimulationView() {
  );
 
  const [graphEdges, setGraphEdges] = React.useState<any[]>([]);
+ const [isMobileSidebarOpen, setIsMobileSidebarOpen] = React.useState(false);
 
  // ── Empathy Map State ──
  const [empathyMaps, setEmpathyMaps] = React.useState<
@@ -239,131 +240,174 @@ export function SimulationView() {
 
  {/* ===================== GRAPH MODE ===================== */}
  {mode === "graph" && (
- <>
- {/* Graph takes up most of the space */}
- <div className={`flex-1 ${selectedPersona ? "mr-0" : ""}`}>
- <SimulationGraph
- personas={personas}
- selectedPersonaId={selectedPersonaId}
- onSelectPersona={handleSelectPersona}
- featureIdea={featureInput.idea}
- onGraphReady={setGraphEdges}
- />
- </div>
+  <>
+   {/* Graph takes up most of the space */}
+   <div className="flex-1 min-w-0">
+   <SimulationGraph
+   personas={personas}
+   selectedPersonaId={selectedPersonaId}
+   onSelectPersona={handleSelectPersona}
+   featureIdea={featureInput.idea}
+   onGraphReady={setGraphEdges}
+   />
+   </div>
 
- {/* Detail sidebar when a persona is selected */}
- {selectedPersona && (
- <div className="w-[420px] bg-transparent overflow-y-auto py-4 pr-4">
- <PersonaDetailPanel
- persona={selectedPersona}
- index={selectedIndex}
- onChat={handleStartChat}
- onClose={() => selectPersona(null)}
- onGenerateMap={handleGenerateEmpathyMap}
- edges={graphEdges}
- allPersonas={personas}
- />
- </div>
- )}
+   {/* Detail sidebar — full-screen overlay on mobile, fixed sidebar on desktop */}
+   {selectedPersona && (
+    <>
+     <div
+      className="fixed inset-0 z-[45] bg-(--color-overlay) md:hidden"
+      onClick={() => selectPersona(null)}
+     />
+     <div className="fixed inset-x-0 bottom-0 z-[46] md:relative md:inset-auto md:z-auto md:w-[420px] md:bg-transparent md:overflow-y-auto md:py-4 md:pr-4 bg-(--color-card-bg) rounded-t-2xl max-h-[85vh] overflow-y-auto md:max-h-none md:rounded-none animate-slideUp md:animate-none">
+      <PersonaDetailPanel
+      persona={selectedPersona}
+      index={selectedIndex}
+      onChat={handleStartChat}
+      onClose={() => selectPersona(null)}
+      onGenerateMap={handleGenerateEmpathyMap}
+      edges={graphEdges}
+      allPersonas={personas}
+      />
+     </div>
+    </>
+   )}
 
- {/* System Core detail sidebar */}
- {selectedPersonaId === "feature-center" && (
- <div className="w-[420px] bg-transparent overflow-y-auto py-4 pr-4">
- <SystemCoreDetailPanel
- featureInput={featureInput}
- agentCount={personas.length}
- onClose={() => selectPersona(null)}
- />
- </div>
- )}
- </>
+   {/* System Core detail sidebar */}
+   {selectedPersonaId === "feature-center" && (
+    <>
+     <div
+      className="fixed inset-0 z-[45] bg-(--color-overlay) md:hidden"
+      onClick={() => selectPersona(null)}
+     />
+     <div className="fixed inset-x-0 bottom-0 z-[46] md:relative md:inset-auto md:z-auto md:w-[420px] md:bg-transparent md:overflow-y-auto md:py-4 md:pr-4 bg-(--color-card-bg) rounded-t-2xl max-h-[85vh] overflow-y-auto md:max-h-none md:rounded-none animate-slideUp md:animate-none">
+      <SystemCoreDetailPanel
+      featureInput={featureInput}
+      agentCount={personas.length}
+      onClose={() => selectPersona(null)}
+      />
+     </div>
+    </>
+   )}
+  </>
  )}
 
  {/* ===================== SOLO CHAT MODE ===================== */}
  {mode === "solo-chat" && (
- <>
- {/* Persona selector sidebar */}
- <div className="w-[350px] border-r border-(--color-border) flex flex-col bg-(--color-header-bg) backdrop-blur-md h-full">
- {/* Fixed Header */}
- <div className="px-6 py-6 border-b border-(--color-border)">
- <p className="text-[10px] text-(--color-primary) font-semibold mb-1 flex items-center gap-2">
- <Users className="w-3 h-3" />
- Synthetic Users
- </p>
- <p className="text-[11px] text-(--color-text-muted)">
- Select a user to begin 1:1 interview
- </p>
- </div>
+    <>
+      {/* Mobile: persona selector bottom sheet */}
+      {isMobileSidebarOpen && (
+        <>
+          <div
+            className="fixed inset-0 z-[55] bg-(--color-overlay) md:hidden"
+            onClick={() => setIsMobileSidebarOpen(false)}
+          />
+          <div className="fixed bottom-0 left-0 right-0 z-[56] rounded-t-2xl border-t border-(--color-border) bg-(--color-header-bg) backdrop-blur-md max-h-[70vh] flex flex-col animate-slideUp md:hidden">
+            <div className="flex justify-center py-3">
+              <div className="w-10 h-1 rounded-full bg-white/20" />
+            </div>
+            <div className="px-6 pb-4 border-b border-(--color-border)">
+              <p className="text-[10px] text-(--color-primary) font-semibold mb-1 flex items-center gap-2">
+                <Users className="w-3 h-3" />
+                Synthetic Users
+              </p>
+              <p className="text-[11px] text-(--color-text-muted)">Select a user to begin 1:1 interview</p>
+            </div>
+            <div className="flex-1 overflow-y-auto scrollbar-thin">
+              {personas.map((persona) => (
+                <button
+                  key={persona.id}
+                  onClick={() => { selectPersona(persona.id); setIsMobileSidebarOpen(false); }}
+                  className={`w-full flex items-center gap-3 px-6 py-4 text-left transition-all border-b border-(--color-border) ${
+                    selectedPersonaId === persona.id ? "bg-(--color-primary)/5" : "hover:bg-(--color-surface)"
+                  }`}
+                >
+                  <img src={`https://i.pravatar.cc/150?u=${persona.id}`} className="w-10 h-10 rounded-full object-cover border border-(--color-border)" alt="" />
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-medium text-(--color-text) truncate">{persona.name}</p>
+                    <p className="text-[10px] text-(--color-text-muted)">{persona.archetype}</p>
+                  </div>
+                  {chatHistories[persona.id]?.length > 0 && (
+                    <div className="ml-auto w-4 h-4 rounded-full bg-(--color-primary)/20 flex items-center justify-center">
+                      <span className="text-[8px] text-(--color-primary) font-medium">{chatHistories[persona.id].length}</span>
+                    </div>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
 
- {/* Scrollable List */}
- <div className="flex-1 overflow-y-auto scrollbar-thin">
- {personas.map((persona) => (
- <button
- key={persona.id}
- onClick={() => selectPersona(persona.id)}
- className={`
- w-full flex items-center gap-3 px-6 py-4 text-left transition-all border-b border-(--color-border)
- ${
- selectedPersonaId === persona.id
- ? "bg-(--color-primary)/5"
- : "hover:bg-(--color-surface)"
- }
- `}
- >
- { }
- <img
- src={`https://i.pravatar.cc/150?u=${persona.id}`}
- className="w-10 h-10 rounded-full object-cover border border-(--color-border)"
- alt=""
- />
- <div className="min-w-0">
- <p className="text-[13px] font-medium text-(--color-text) truncate">
- {persona.name}
- </p>
- <p className="text-[10px] text-(--color-text-muted)">
- {persona.archetype}
- </p>
- </div>
- {/* Chat indicator */}
- {chatHistories[persona.id]?.length > 0 && (
- <div className="ml-auto w-4 h-4 rounded-full bg-(--color-primary)/20 flex items-center justify-center">
- <span className="text-[8px] text-(--color-primary) font-medium">
- {chatHistories[persona.id].length}
- </span>
- </div>
- )}
- </button>
- ))}
- </div>
- </div>
+      {/* Desktop: fixed sidebar */}
+      <div className="hidden md:flex w-[350px] border-r border-(--color-border) flex-col bg-(--color-header-bg) backdrop-blur-md h-full">
+        <div className="px-6 py-6 border-b border-(--color-border)">
+          <p className="text-[10px] text-(--color-primary) font-semibold mb-1 flex items-center gap-2">
+            <Users className="w-3 h-3" />
+            Synthetic Users
+          </p>
+          <p className="text-[11px] text-(--color-text-muted)">Select a user to begin 1:1 interview</p>
+        </div>
+        <div className="flex-1 overflow-y-auto scrollbar-thin">
+          {personas.map((persona) => (
+            <button
+              key={persona.id}
+              onClick={() => selectPersona(persona.id)}
+              className={`w-full flex items-center gap-3 px-6 py-4 text-left transition-all border-b border-(--color-border) ${
+                selectedPersonaId === persona.id ? "bg-(--color-primary)/5" : "hover:bg-(--color-surface)"
+              }`}
+            >
+              <img src={`https://i.pravatar.cc/150?u=${persona.id}`} className="w-10 h-10 rounded-full object-cover border border-(--color-border)" alt="" />
+              <div className="min-w-0">
+                <p className="text-[13px] font-medium text-(--color-text) truncate">{persona.name}</p>
+                <p className="text-[10px] text-(--color-text-muted)">{persona.archetype}</p>
+              </div>
+              {chatHistories[persona.id]?.length > 0 && (
+                <div className="ml-auto w-4 h-4 rounded-full bg-(--color-primary)/20 flex items-center justify-center">
+                  <span className="text-[8px] text-(--color-primary) font-medium">{chatHistories[persona.id].length}</span>
+                </div>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
 
- {/* Chat area */}
- <div className="flex-1">
- {selectedPersona ? (
- <ChatPanel
- persona={selectedPersona}
- personaIndex={selectedIndex}
- messages={chatHistories[selectedPersona.id] || []}
- onSendMessage={(content) =>
- sendMessage(selectedPersona.id, content)
- }
- isChatting={isChatting === selectedPersona.id}
- onBack={handleBackToGraph}
- />
- ) : (
- <div className="flex items-center justify-center h-full text-center">
- <div>
- <p className="text-(--color-text-muted) text-sm mb-1">
- Select a persona to start chatting
- </p>
- <p className="text-(--color-text-muted)/50 text-[13px]">
- Choose from the sidebar →
- </p>
- </div>
- </div>
- )}
- </div>
- </>
+      {/* Chat area */}
+      <div className="flex-1 relative">
+        {/* Mobile: floating button to open persona list */}
+        <button
+          onClick={() => setIsMobileSidebarOpen(true)}
+          className="md:hidden absolute top-3 right-3 z-10 flex items-center gap-1.5 px-3 py-2 rounded-[6px] bg-(--color-surface) border border-(--color-border) text-[12px] font-semibold text-(--color-text-muted) hover:text-(--color-text) transition-all"
+        >
+          <Users className="w-3.5 h-3.5" />
+          <span>{selectedPersona ? selectedPersona.name : "Select User"}</span>
+        </button>
+
+        {selectedPersona ? (
+          <ChatPanel
+            persona={selectedPersona}
+            personaIndex={selectedIndex}
+            messages={chatHistories[selectedPersona.id] || []}
+            onSendMessage={(content) => sendMessage(selectedPersona.id, content)}
+            isChatting={isChatting === selectedPersona.id}
+            onBack={handleBackToGraph}
+          />
+        ) : (
+          <div className="flex items-center justify-center h-full text-center pt-16 md:pt-0">
+            <div>
+              <p className="text-(--color-text-muted) text-sm mb-1">Select a persona to start chatting</p>
+              <p className="text-(--color-text-muted)/50 text-[13px] hidden md:block">Choose from the sidebar →</p>
+              <button
+                onClick={() => setIsMobileSidebarOpen(true)}
+                className="md:hidden mt-3 px-4 py-2 rounded-[6px] bg-(--color-surface) border border-(--color-border) text-sm font-semibold text-(--color-text)"
+              >
+                Browse Users
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
  )}
 
  {/* ===================== EMPATHY MAPPING MODE ===================== */}

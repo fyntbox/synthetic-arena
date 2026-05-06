@@ -450,3 +450,80 @@ export async function getEvaluationsBySimulation(simulationId: string): Promise<
     return [];
   }
 }
+
+// ============================================
+// 💳 SUBSCRIPTIONS
+// ============================================
+
+export async function getSubscription(userId: string): Promise<any | null> {
+  if (!isPrismaConfigured()) {
+    // Default to 'free' plan if no DB configured
+    return { plan: 'free', status: 'active', currentPeriodEnd: new Date(2099, 0, 1) };
+  }
+  try {
+    const prisma = getPrisma();
+    const sub = await prisma.subscription.findFirst({
+      where: { userId, status: 'active' },
+      orderBy: { createdAt: 'desc' },
+    });
+    
+    // If user has no active subscription, return a mock free plan
+    if (!sub) {
+      return { plan: 'free', status: 'active', currentPeriodEnd: new Date(2099, 0, 1) };
+    }
+    
+    return sub;
+  } catch (error: any) {
+    console.error('[DB] getSubscription error:', error.message);
+    return { plan: 'free', status: 'active', currentPeriodEnd: new Date(2099, 0, 1) };
+  }
+}
+
+export async function createOrUpdateSubscription(userId: string, plan: string, status: string, periodEnd?: Date): Promise<any | null> {
+  if (!isPrismaConfigured()) return null;
+  try {
+    const prisma = getPrisma();
+    
+    // Simplistic upsert based on user having one active sub
+    const existing = await prisma.subscription.findFirst({
+      where: { userId }
+    });
+
+    if (existing) {
+      return await prisma.subscription.update({
+        where: { id: existing.id },
+        data: { plan, status, currentPeriodEnd: periodEnd || null }
+      });
+    }
+
+    return await prisma.subscription.create({
+      data: {
+        userId,
+        plan,
+        status,
+        currentPeriodEnd: periodEnd || null,
+      }
+    });
+  } catch (error: any) {
+    console.error('[DB] createOrUpdateSubscription error:', error.message);
+    return null;
+  }
+}
+
+export async function trackAgentUsage(userId: string, simulationId: string, agentsGenerated: number): Promise<any | null> {
+  if (!isPrismaConfigured()) return null;
+  try {
+    const prisma = getPrisma();
+    return await prisma.usageTracking.create({
+      data: {
+        userId,
+        simulationId,
+        agentsGenerated,
+      }
+    });
+  } catch (error: any) {
+    console.error('[DB] trackAgentUsage error:', error.message);
+    return null;
+  }
+}
+

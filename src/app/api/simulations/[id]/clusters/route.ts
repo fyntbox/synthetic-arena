@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../../lib/prisma';
 import { startLLMTracking } from '../../../../lib/observability';
+import { requireAuth } from '../../../../lib/auth';
+import { getSubscription } from '../../../../lib/database-extended';
 
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.1-8b-instruct:free';
+const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'google/gemma-4-31b-it';
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
 export async function GET(
@@ -36,6 +38,18 @@ export async function POST(
   const { id } = await params;
   
   try {
+    let userId;
+    try {
+      userId = await requireAuth();
+    } catch (e) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const subscription = await getSubscription(userId);
+    const isFreePlan = subscription?.plan === 'free';
+    const maxSegments = isFreePlan ? 2 : 4;
+    const maxItems = isFreePlan ? 2 : 5;
+
     const simulation = await prisma.simulation.findUnique({
       where: { id },
       include: { session: true }
@@ -102,13 +116,13 @@ Below is the transcript data for various synthetic agents from 1:1 user intervie
 
 Your task is to:
 1. Extract behavioral signals strictly from the transcripts. DO NOT hallucinate features or assumptions not mentioned in the chat.
-2. Group the agents into Meaningful Segments (Meaning Extraction). Create 1 to 4 segments based on their signals purely grounded in the transcript data.
+2. Group the agents into Meaningful Segments (Meaning Extraction). Create 1 to ${maxSegments} segments based on their signals purely grounded in the transcript data.
 3. For each segment, generate deep insights.
 
 Constraints:
-- Max segments: 4
-- Max quotes per segment: 5
-- Max patterns per segment: 5
+- Max segments: ${maxSegments}
+- Max quotes per segment: ${maxItems}
+- Max patterns per segment: ${maxItems}
 - NO HALLUCINATIONS. Quotes MUST be exact quotes copy-pasted from the provided agent transcripts. 
 - Ignore agents with no meaningful interview data.
 

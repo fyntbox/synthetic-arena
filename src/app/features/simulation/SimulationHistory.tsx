@@ -78,9 +78,9 @@ export function SimulationHistory({
   return (
     <div
       id="recent-simulations"
-      className="w-full max-w-7xl mx-auto mt-8 mb-20 animate-fadeIn px-6"
+      className="w-full max-w-7xl mx-auto mt-8 mb-20 animate-fadeIn px-4 sm:px-6"
     >
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
           <h2 className="text-xl font-semibold text-(--color-text)">
             Recent Simulations
@@ -92,7 +92,7 @@ export function SimulationHistory({
 
         <div className="flex items-center gap-3">
           {/* Search Bar */}
-          <div className="relative group">
+          <div className="relative group flex-1 sm:flex-none">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-(--color-text-muted) group-focus-within:text-(--color-primary) transition-colors" />
             <input
               type="text"

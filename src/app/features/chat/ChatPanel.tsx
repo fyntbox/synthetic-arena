@@ -62,7 +62,7 @@ export function ChatPanel({
     <div className="flex flex-col h-full animate-fadeIn">
       {/* Chat header with persona info */}
       <div
-        className="flex items-center gap-3 px-5 py-3 border-b border-white/5"
+        className="flex items-center gap-3 px-4 sm:px-5 py-3 border-b border-white/5"
         style={{
           background: `linear-gradient(90deg, ${color.bg}10, transparent)`,
         }}
@@ -99,7 +99,7 @@ export function ChatPanel({
 
       {/* Messages area */}
       <div className="flex-1 overflow-y-auto scrollbar-thin">
-        <div className="max-w-[950px] mx-auto w-full px-4 py-8 space-y-6 min-h-full flex flex-col">
+        <div className="max-w-[950px] mx-auto w-full px-3 sm:px-4 py-6 sm:py-8 space-y-6 min-h-full flex flex-col">
           {/* Empty state with suggested questions */}
           {messages.length === 0 && (
             <div className="flex flex-col items-center justify-center h-full text-center px-4">
@@ -205,25 +205,24 @@ export function ChatPanel({
       </div>
 
       {/* Message input */}
-      <div className="border-t border-white/5 bg-[#0a0a0a]">
-        <div className="max-w-[950px] mx-auto w-full px-4 pb-6 pt-4">
+      <div className="border-t border-white/5 bg-[#0a0a0a] safe-bottom">
+        <div className="max-w-[950px] mx-auto w-full px-3 sm:px-4 pb-4 sm:pb-6 pt-3 sm:pt-4">
           <form onSubmit={handleSubmit} className="flex gap-2">
             <input
               ref={inputRef}
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={`Ask ${persona.name} a question...`}
-              className="flex-1 rounded-[6px] border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-white/25 focus:border-(--color-primary)/50 focus:outline-none transition-all"
+              placeholder={`Ask ${persona.name}...`}
+              className="flex-1 rounded-[6px] border border-white/10 bg-white/5 px-3 sm:px-4 py-2.5 text-sm text-white placeholder-white/25 focus:border-(--color-primary)/50 focus:outline-none transition-all"
               disabled={isChatting}
             />
             <button
               type="submit"
               disabled={!input.trim() || isChatting}
-              className="rounded-[6px] px-4 py-2.5 text-sm font-medium text-force-white transition-all hover:scale-105 disabled:opacity-30 disabled:hover:scale-100"
+              className="rounded-[6px] px-3 sm:px-4 py-2.5 text-sm font-medium text-force-white transition-all hover:scale-105 disabled:opacity-30 disabled:hover:scale-100 shrink-0"
               style={{
                 background: `linear-gradient(135deg, ${color.bg}, ${color.bg}cc)`,
-                // Removed boxShadow
               }}
             >
               Send

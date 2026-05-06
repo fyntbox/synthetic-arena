@@ -8,7 +8,7 @@
  * - Dark theme class on html element
  */
 
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import { SimulationProvider } from './hooks/useSimulation';
@@ -28,6 +28,13 @@ export const metadata: Metadata = {
  description:
  'Simulate user research with AI-generated personas and conduct virtual interviews — all powered by AI.',
  keywords: ['UX research', 'AI personas', 'user interviews', 'product design'],
+};
+
+export const viewport: Viewport = {
+ width: 'device-width',
+ initialScale: 1,
+ maximumScale: 1,
+ themeColor: '#0a0a0a',
 };
 
 export default function RootLayout({

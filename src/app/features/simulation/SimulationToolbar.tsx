@@ -99,7 +99,7 @@ const MODES: Array<{
   },
 ];
 
-/** Inline tab buttons — designed to be placed inside the Header center slot */
+/** Inline tab buttons — placed inside the Header center slot on desktop, or rendered in the mobile nav sheet */
 export function SimulationToolbarTabs({
   mode,
   onModeChange,
@@ -108,19 +108,15 @@ export function SimulationToolbarTabs({
   onModeChange: (mode: SimulationMode) => void;
 }) {
   return (
-    <div className="flex items-center gap-1 bg-(--color-surface) rounded-[6px] p-1 border border-(--color-border) relative">
+    <div className="tabs-scroll bg-(--color-surface) rounded-[6px] p-1 border border-(--color-border) relative w-full">
       {MODES.map((m) => (
         <button
           key={m.id}
           onClick={() => onModeChange(m.id)}
           className={`
- relative flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-[13px] font-semibold transition-colors duration-300 z-10
- ${
-   mode === m.id
-     ? "text-(--color-bg)"
-     : "text-(--color-text-muted) hover:text-(--color-text)"
- }
- `}
+            relative flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-[13px] font-semibold transition-colors duration-300 z-10
+            ${mode === m.id ? "text-(--color-bg)" : "text-(--color-text-muted) hover:text-(--color-text)"}
+          `}
           title={m.description}
         >
           {mode === m.id && (
@@ -132,7 +128,7 @@ export function SimulationToolbarTabs({
           )}
           <span className="relative z-10 flex items-center gap-1.5">
             {m.icon}
-            <span className="hidden sm:inline">{m.label}</span>
+            {m.label}
           </span>
         </button>
       ))}
@@ -151,40 +147,37 @@ export function SimulationToolbar({
   totalAgentCount,
 }: SimulationToolbarProps) {
   return (
-    <div className="flex items-center justify-between px-4 py-3 border-b border-(--color-border) bg-(--color-bg)">
-      {/* Left: Feature idea label + reset */}
-      <div className="flex items-center gap-4 min-w-0">
+    <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 sm:py-3 border-b border-(--color-border) bg-(--color-bg)">
+      {/* Left: Back button + truncated feature idea */}
+      <div className="flex items-center gap-2 sm:gap-4 min-w-0">
         <button
           onClick={onReset}
-          className="text-[13px] text-(--color-text-muted) hover:text-(--color-text) transition-all px-3 py-1.5 rounded-[6px] hover:bg-(--color-surface) border border-(--color-border) flex items-center gap-2 shrink-0 font-semibold"
+          className="text-[13px] text-(--color-text-muted) hover:text-(--color-text) transition-all px-2 sm:px-3 py-1.5 rounded-[6px] hover:bg-(--color-surface) border border-(--color-border) flex items-center gap-1.5 sm:gap-2 shrink-0 font-semibold"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back</span>
+          <span className="hidden sm:inline">Back</span>
         </button>
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="min-w-0">
-            <h2 className="text-[13px] font-semibold text-(--color-text) truncate max-w-[200px] sm:max-w-[300px]">
-              {featureIdea}
-            </h2>
-          </div>
+        <div className="min-w-0">
+          <h2 className="text-[13px] font-semibold text-(--color-text) truncate max-w-[130px] sm:max-w-[240px] md:max-w-[360px]">
+            {featureIdea}
+          </h2>
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
-        <p className="text-[12px] text-(--color-text-muted) font-medium flex items-center gap-2 bg-(--color-surface) px-3 py-1.5 rounded-full border border-(--color-border)">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-          Simulation Active •{" "}
-          <span
-            className={
-              currentAgentCount < totalAgentCount
-                ? "text-(--color-primary) font-semibold"
-                : "font-semibold text-(--color-text)"
-            }
-          >
-            {currentAgentCount}/{totalAgentCount} Agents
-          </span>
-        </p>
-      </div>
+      {/* Right: Simulation active badge */}
+      <p className="text-[11px] sm:text-[12px] text-(--color-text-muted) font-medium flex items-center gap-1.5 sm:gap-2 bg-(--color-surface) px-2.5 sm:px-3 py-1.5 rounded-full border border-(--color-border) shrink-0">
+        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+        <span className="hidden sm:inline">Simulation Active •{" "}</span>
+        <span
+          className={
+            currentAgentCount < totalAgentCount
+              ? "text-(--color-primary) font-semibold"
+              : "font-semibold text-(--color-text)"
+          }
+        >
+          {currentAgentCount}/{totalAgentCount} Agents
+        </span>
+      </p>
     </div>
   );
 }

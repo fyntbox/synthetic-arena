@@ -23,6 +23,9 @@ model User {
   iaNodes    IaNode[]
   iaEdges    IaEdge[]
 
+  subscriptions Subscription[]
+  usageTracking UsageTracking[]
+
   @@map("users")
 }
 
@@ -495,3 +498,31 @@ model DesignPrompt {
   @@index([simulationId], name: "idx_design_prompts_simulation")
   @@map("design_prompts")
 }
+
+model Subscription {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String   @map("user_id") @db.Uuid
+  plan             String
+  status           String
+  currentPeriodEnd DateTime? @map("current_period_end") @db.Timestamptz
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], name: "idx_subscriptions_user_id")
+  @@map("subscriptions")
+}
+
+model UsageTracking {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String   @map("user_id") @db.Uuid
+  simulationId     String?  @map("simulation_id") @db.Uuid
+  agentsGenerated  Int      @default(0) @map("agents_generated")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], name: "idx_usage_tracking_user_id")
+  @@map("usage_tracking")
+}
+

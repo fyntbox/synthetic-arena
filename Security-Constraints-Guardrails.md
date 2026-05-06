@@ -367,7 +367,7 @@ export function redactPII(text: string): string {
 
 | Item | Status | Location |
 |---|---|---|
-| Input moderation middleware | ✅ | `lib/moderation.ts → moderateInput()` |
+| Input moderation proxy | ✅ | `lib/moderation.ts → moderateInput()` |
 | Input sanitization | ✅ | `lib/moderation.ts → sanitizeInput()` |
 | Rate limiting (sliding window) | ✅ | `lib/moderation.ts → checkRateLimit()` |
 | PII redaction | ✅ | `lib/moderation.ts → redactPII()` |

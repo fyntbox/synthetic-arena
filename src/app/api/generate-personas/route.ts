@@ -27,12 +27,14 @@ import {
   getClientIdentifier,
 } from '../../lib/moderation';
 import { createSession, savePersonas } from '../../lib/database';
-import { createSimulationRecord } from '../../lib/database-extended';
+import { createSimulationRecord, getSubscription, trackAgentUsage } from '../../lib/database-extended';
 import { startLLMTracking } from '../../lib/observability';
+import { requireAuth } from '../../lib/auth';
+import { validatePlan, PlanType } from '../../lib/subscription';
 
 // OpenRouter API configuration
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.1-8b-instruct:free';
+const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'google/gemma-4-31b-it';
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
 export async function POST(request: NextRequest) {
@@ -55,8 +57,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // ── Authentication & Subscription Validation ───────────────
+    let userId: string;
+    try {
+      userId = await requireAuth();
+    } catch (e) {
+      return NextResponse.json({ error: 'Unauthorized. Please log in.' }, { status: 401 });
+    }
+
     const body = await request.json();
     const { idea, targetAudience, platform, pricing, count = 10, sessionId: existingSessionId } = body;
+
+    const subscription = await getSubscription(userId);
+    try {
+      validatePlan(subscription.plan as PlanType, count);
+    } catch (e: any) {
+      return NextResponse.json({ error: e.message }, { status: 403 });
+    }
+
+
 
     if (!idea || typeof idea !== 'string') {
       return NextResponse.json(
@@ -163,6 +182,7 @@ export async function POST(request: NextRequest) {
       createSession(sessionId, sessionTitle, sanitizedIdea).then(() => {
         savePersonas(sessionId, personas).then(() => {
           console.log(`[DB] Session ${sessionId} created with ${personas.length} personas`);
+          trackAgentUsage(userId, sessionId, personas.length);
         });
       }).catch((err) => {
         console.error('[DB] Failed to persist session/personas:', err);

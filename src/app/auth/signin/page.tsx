@@ -25,7 +25,7 @@ export default function SignInPage() {
       });
       const data = await res.json();
       if (res.ok) {
-        router.push("/");
+        router.push("/dashboard");
       } else {
         setError(data.error || "Failed to sign in");
       }
@@ -53,7 +53,7 @@ export default function SignInPage() {
       });
       const data = await res.json();
       if (res.ok) {
-        router.push("/");
+        router.push("/dashboard");
       } else {
         setError(data.error || "Failed to sign in");
       }
@@ -135,9 +135,9 @@ export default function SignInPage() {
         </div>
 
         <p className="text-center text-sm text-(--color-text-muted) mt-8">
-          Don't have an account?{" "}
+          Don&apos;t have an account?{" "}
           <Link
-            href="/auth/signup"
+            href="/"
             className="text-(--color-primary) hover:underline font-semibold"
           >
             Create account

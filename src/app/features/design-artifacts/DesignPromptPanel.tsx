@@ -16,9 +16,13 @@ import {
   Palette,
   FileText,
   Monitor,
+  Lock,
 } from "lucide-react";
 import { GlassCard } from "../../components/ui/GlassCard";
 import { LoadingSpinner } from "../../components/ui/LoadingSpinner";
+import { useSubscription } from "../../hooks/useSubscription";
+import { PLAN_LIMITS, PlanType } from "../../lib/subscription";
+import { UpgradeModal } from "../../components/ui/UpgradeModal";
 
 interface ParsedBrief {
   overview: string;
@@ -52,6 +56,11 @@ export function DesignPromptPanel({ simulationId }: DesignPromptPanelProps) {
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const { subscription, loading: subLoading } = useSubscription();
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+
+  const planLimits = subscription?.plan ? PLAN_LIMITS[subscription.plan as PlanType] : PLAN_LIMITS['free'];
+  const isLocked = !subLoading && !planLimits.advancedPrompts;
 
   /** Safely convert any value (including nested objects) to a display string */
   const safeStr = (val: unknown): string => {
@@ -89,6 +98,10 @@ export function DesignPromptPanel({ simulationId }: DesignPromptPanelProps) {
   }, [fetchPrompt]);
 
   const handleGenerate = async () => {
+    if (isLocked) {
+      setShowUpgradeModal(true);
+      return;
+    }
     try {
       setGenerating(true);
       setError(null);
@@ -218,9 +231,14 @@ export function DesignPromptPanel({ simulationId }: DesignPromptPanelProps) {
           onClick={handleGenerate}
           className="bg-(--color-primary) text-(--color-bg) px-8 py-3 rounded-lg font-semibold flex items-center gap-2 hover:opacity-90 transition-all text-[13px]"
         >
-          <Wand2 className="w-4 h-4" />
-          Generate Design Brief
+          {isLocked ? <Lock className="w-4 h-4" /> : <Wand2 className="w-4 h-4" />}
+          {isLocked ? "Unlock Design Prompts" : "Generate Design Brief"}
         </button>
+        <UpgradeModal 
+          isOpen={showUpgradeModal} 
+          onClose={() => setShowUpgradeModal(false)} 
+          message="Upgrade to a paid plan to unlock AI-ready Design Prompt generation."
+        />
       </div>
     );
   }
@@ -279,8 +297,8 @@ export function DesignPromptPanel({ simulationId }: DesignPromptPanelProps) {
             onClick={handleGenerate}
             className="flex items-center gap-2 px-3 py-2 bg-(--color-bg) border border-(--color-border) rounded-lg hover:bg-(--color-surface) transition-all text-[13px] font-semibold text-(--color-text)"
           >
-            <RefreshCw className="w-4 h-4" />
-            Regenerate
+            {isLocked ? <Lock className="w-4 h-4 text-(--color-primary)" /> : <RefreshCw className="w-4 h-4" />}
+            {isLocked ? "Locked" : "Regenerate"}
           </button>
           <button
             onClick={handleCopy}
@@ -445,6 +463,11 @@ export function DesignPromptPanel({ simulationId }: DesignPromptPanelProps) {
           )}
         </div>
       </div>
+      <UpgradeModal 
+        isOpen={showUpgradeModal} 
+        onClose={() => setShowUpgradeModal(false)} 
+        message="Upgrade to a paid plan to unlock AI-ready Design Prompt generation."
+      />
     </div>
   );
 }
