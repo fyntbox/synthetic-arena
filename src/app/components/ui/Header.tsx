@@ -18,7 +18,7 @@ export function Header({ children }: HeaderProps) {
     <>
       <header
         className={`fixed top-0 left-0 right-0 z-50 h-16 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between ${
-          isDark ? "bg-(--color-header-bg)" : "bg-white/85"
+          isDark ? "bg-(--color-header-bg)" : "bg-(--color-header-bg)"
         }`}
       >
         {/* Logo Area */}
