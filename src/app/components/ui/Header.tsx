@@ -13,8 +13,6 @@ import {
 } from "lucide-react";
 import { useTheme } from "../../hooks/useTheme";
 import { useRouter } from "next/navigation";
-import { useSubscription } from "../../hooks/useSubscription";
-import { PLAN_LIMITS, PlanType } from "../../lib/subscription";
 
 interface HeaderProps {
   children?: React.ReactNode;
@@ -30,11 +28,6 @@ export function Header({ children }: HeaderProps) {
     email: "guest@example.com",
   });
   const router = useRouter();
-  const { subscription } = useSubscription();
-
-  const planName = subscription?.plan ? subscription.plan.charAt(0).toUpperCase() + subscription.plan.slice(1) : 'Free';
-  const planLimits = subscription?.plan ? PLAN_LIMITS[subscription.plan as PlanType] : PLAN_LIMITS['free'];
-
 
   useEffect(() => {
     fetch("/api/auth/me")
@@ -137,17 +130,6 @@ export function Header({ children }: HeaderProps) {
           >
             <Bell className="w-4 h-4" />
           </button>
-
-          {user && subscription && (
-            <div className={`hidden lg:flex flex-col text-right mr-4`}>
-              <span className={`text-xs font-semibold ${isDark ? "text-white/90" : "text-black/90"}`}>
-                {planName} Plan
-              </span>
-              <span className={`text-[10px] ${isDark ? "text-white/50" : "text-black/50"}`}>
-                {planLimits?.agents || 10} Agents max
-              </span>
-            </div>
-          )}
 
           {user ? (
             <div ref={dropdownRef} className="relative">

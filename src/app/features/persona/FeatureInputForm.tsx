@@ -17,11 +17,7 @@ import {
   RefreshCw,
   Workflow,
   Wand2,
-  Lock,
 } from "lucide-react";
-import { useSubscription } from "../../hooks/useSubscription";
-import { PLAN_LIMITS, PlanType } from "../../lib/subscription";
-import { UpgradeModal } from "../../components/ui/UpgradeModal";
 
 interface FeatureInputFormProps {
   onSubmit: (data: {
@@ -53,11 +49,6 @@ export function FeatureInputForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [agentTier, setAgentTier] = useState<string>("quick");
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
-  const { subscription, loading: subLoading } = useSubscription();
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-
-  const planLimits = subscription?.plan ? PLAN_LIMITS[subscription.plan as PlanType] : PLAN_LIMITS['free'];
 
 
   // Track loading and validation
@@ -328,47 +319,35 @@ export function FeatureInputForm({
                 03 / Number of Agents
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {AGENT_TIERS.map((tier) => {
-                  const isLocked = !subLoading && (tier.agents > (planLimits?.agents || 10));
-                  
-                  return (
+                {AGENT_TIERS.map((tier) => (
                   <button
                     key={tier.id}
                     type="button"
-                    onClick={() => {
-                      if (isLocked) {
-                        setShowUpgradeModal(true);
-                      } else {
-                        setAgentTier(tier.id);
-                      }
-                    }}
+                    onClick={() => setAgentTier(tier.id)}
                     disabled={showLoading}
                     className={`relative flex flex-col items-center py-3 px-2 rounded-[6px] border transition-all duration-200 ${
-                      agentTier === tier.id && !isLocked
+                      agentTier === tier.id
                         ? "border-(--color-primary)/50 bg-(--color-primary)/10 text-(--color-text)"
-                        : isLocked 
-                          ? "border-(--color-border)/30 bg-(--color-surface)/30 text-(--color-text-muted) opacity-50 cursor-not-allowed"
-                          : "border-(--color-border) bg-(--color-surface) text-(--color-text-muted) hover:bg-(--color-surface)/80 hover:border-(--color-border)/80"
+                        : "border-(--color-border) bg-(--color-surface) text-(--color-text-muted) hover:bg-(--color-surface)/80 hover:border-(--color-border)/80"
                     }`}
                   >
                     <span
                       className={`text-lg font-semibold font-sans flex items-center gap-1 ${
-                        agentTier === tier.id && !isLocked
+                        agentTier === tier.id
                           ? "text-(--color-primary)"
-                          : "text-(--color-text-muted)"
-                      } ${!isLocked && agentTier !== tier.id ? "opacity-50" : ""}`}
+                          : "text-(--color-text-muted) opacity-50"
+                      }`}
                     >
                       {tier.agents}
-                      {isLocked && <Lock className="w-3.5 h-3.5 ml-0.5" />}
                     </span>
                     <span className="text-[13px] font-semibold mt-0.5">
                       {tier.label}
                     </span>
-                    {agentTier === tier.id && !isLocked && (
+                    {agentTier === tier.id && (
                       <div className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-(--color-primary)" />
                     )}
                   </button>
-                )})}
+                ))}
               </div>
             </div>
 
@@ -395,11 +374,6 @@ export function FeatureInputForm({
           </form>
         </div>
       </div>
-      <UpgradeModal 
-        isOpen={showUpgradeModal} 
-        onClose={() => setShowUpgradeModal(false)} 
-        message="Upgrade to unlock more agents and deeper simulations."
-      />
     </div>
   );
 }

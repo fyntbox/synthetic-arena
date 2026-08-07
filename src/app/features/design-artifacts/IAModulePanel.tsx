@@ -10,8 +10,6 @@ import {
   Lock,
 } from "lucide-react";
 import { LoadingSpinner } from "../../components/ui/LoadingSpinner";
-import { UpgradeModal } from "../../components/ui/UpgradeModal";
-import { useSubscription } from "../../hooks/useSubscription";
 import {
   ReactFlow,
   Background,
@@ -75,9 +73,6 @@ function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
 
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
-  const { subscription, loading: subLoading } = useSubscription();
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-  const isLocked = !subLoading && subscription?.plan === "free";
 
   const layoutGraph = useCallback(
     (rawNodes: any[], rawEdges: any[]) => {
@@ -164,10 +159,6 @@ function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
   }, [simulationId]);
 
   const handleGenerate = async () => {
-    if (isLocked) {
-      setShowUpgradeModal(true);
-      return;
-    }
     try {
       setGenerating(true);
       setError(null);
@@ -221,19 +212,12 @@ function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
         >
           {generating ? (
             <Loader2 className="w-5 h-5 animate-spin" />
-          ) : isLocked ? (
-            <Lock className="w-5 h-5" />
           ) : (
             <Sparkles className="w-5 h-5" />
           )}
-          {generating ? "Generating IA..." : isLocked ? "Unlock IA Generation" : "Generate IA"}
+          {generating ? "Generating IA..." : "Generate IA"}
         </button>
         {error && <p className="text-red-500 mt-4 text-sm">{error}</p>}
-        <UpgradeModal 
-          isOpen={showUpgradeModal} 
-          onClose={() => setShowUpgradeModal(false)} 
-          message="Upgrade to a paid plan to unlock Information Architecture generation."
-        />
       </div>
     );
   }
@@ -262,12 +246,10 @@ function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
         >
           {generating ? (
             <Loader2 className="w-4 h-4 animate-spin" />
-          ) : isLocked ? (
-            <Lock className="w-4 h-4 text-(--color-primary)" />
           ) : (
             <RefreshCw className="w-4 h-4" />
           )}
-          {isLocked ? "Locked" : "Regenerate"}
+          Regenerate
         </button>
       </div>
 
@@ -296,12 +278,6 @@ function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
           showInteractive={false}
         />
       </ReactFlow>
-
-      <UpgradeModal 
-        isOpen={showUpgradeModal} 
-        onClose={() => setShowUpgradeModal(false)} 
-        message="Upgrade to a paid plan to unlock Information Architecture generation."
-      />
     </div>
   );
 }
