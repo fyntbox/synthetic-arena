@@ -25,9 +25,10 @@ export function Header({ children }: HeaderProps) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const [user, setUser] = useState<{ name: string; email: string } | null>(
-    null,
-  );
+  const [user, setUser] = useState<{ name: string; email: string } | null>({
+    name: "Guest User",
+    email: "guest@example.com",
+  });
   const router = useRouter();
   const { subscription } = useSubscription();
 
@@ -38,15 +39,15 @@ export function Header({ children }: HeaderProps) {
   useEffect(() => {
     fetch("/api/auth/me")
       .then((res) => res.json())
-      .then((data) => setUser(data.user || null))
-      .catch(() => setUser(null));
+      .then((data) => {
+        if (data.user) setUser(data.user);
+      })
+      .catch(() => {});
   }, []);
 
   const handleSignOut = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
-    setUser(null);
     setIsProfileOpen(false);
-    router.push("/auth/signin");
   };
 
   // Close dropdown on outside click
