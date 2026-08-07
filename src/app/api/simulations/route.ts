@@ -10,6 +10,10 @@ export const dynamic = 'force-dynamic';
  */
 export async function GET() {
   try {
+    if (!isPrismaConfigured()) {
+      return NextResponse.json({ simulations: [] });
+    }
+
     const prisma = getPrisma();
     const simulations = await prisma.simulation.findMany({
       where: {
@@ -81,6 +85,6 @@ export async function GET() {
     return NextResponse.json({ simulations: formattedSimulations });
   } catch (error) {
     console.error('[SIMULATIONS_GET]', error);
-    return NextResponse.json({ error: 'Failed to fetch simulations' }, { status: 500 });
+    return NextResponse.json({ simulations: [] });
   }
 }
