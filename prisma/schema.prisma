@@ -1,0 +1,528 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email      String?    @unique
+  name       String?
+  passwordHash String?  @map("password_hash")
+  theme      String     @default("light")
+  settings   Json       @default("{}")
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz
+
+  sessions   Session[]
+  userFlows  UserFlow[]
+  taskFlows  TaskFlow[]
+  iaNodes    IaNode[]
+  iaEdges    IaEdge[]
+
+  subscriptions Subscription[]
+  usageTracking UsageTracking[]
+
+  @@map("users")
+}
+
+model Session {
+  id          String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title       String
+  userInput   String       @map("user_input")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  userId      String?      @map("user_id") @db.Uuid
+
+  user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  personas    Persona[]
+  messages    Message[]
+  memories    Memory[]
+  simulations Simulation[]
+  insights    Insight[]
+  interactions AgentInteraction[]
+  logs        Log[]
+  usages      Usage[]
+
+  @@index([createdAt(sort: Desc)], name: "idx_sessions_created_at")
+  @@index([userId], name: "idx_sessions_user_id")
+  @@map("sessions")
+}
+
+model Persona {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId     String   @map("session_id") @db.Uuid
+  name          String
+  archetype     String
+  age           Int      @default(30)
+  avatar        String   @default("🧑")
+  traits        Json     @default("{}")
+  goals         Json     @default("[]")
+  frustrations  Json     @default("[]")
+  role          String   @default("User")
+  responsibilities Json  @default("[]")
+  technicalInterests Json @default("[]")
+  background    String   @default("")
+  personality   String   @default("")
+  empathyMap    Json     @default("{}") @map("empathy_map")
+  isVerified    Boolean  @default(false) @map("is_verified")
+  status        String   @default("active")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  session       Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  messages      Message[]
+  memories      Memory[]
+  evaluations   Evaluation[]
+  simulationAgents SimulationAgent[]
+
+  interactionsFrom AgentInteraction[] @relation("InteractionFromPersona")
+  interactionsTo   AgentInteraction[] @relation("InteractionToPersona")
+  clusterAgents    ClusterAgent[]
+
+  @@index([sessionId], name: "idx_personas_session_id")
+  @@map("personas")
+}
+
+model Message {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId     String   @map("session_id") @db.Uuid
+  personaId     String?  @map("persona_id") @db.Uuid
+  role          String
+  content       String
+  personaName   String?  @map("persona_name")
+  messageType   String   @default("solo") @map("message_type")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  session       Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  persona       Persona? @relation(fields: [personaId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId, personaId, createdAt(sort: Desc)], name: "idx_messages_session_persona")
+  @@index([sessionId, messageType, createdAt(sort: Asc)], name: "idx_messages_session_type")
+  @@map("messages")
+}
+
+model Memory {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  personaId     String   @map("persona_id") @db.Uuid
+  sessionId     String   @map("session_id") @db.Uuid
+  key           String
+  value         Json     @default("{}")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  persona       Persona  @relation(fields: [personaId], references: [id], onDelete: Cascade)
+  session       Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([personaId, createdAt(sort: Asc)], name: "idx_memory_persona_id")
+  @@index([personaId, sessionId], name: "idx_memory_persona_session")
+  @@map("memory")
+}
+
+model Simulation {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId     String   @map("session_id") @db.Uuid
+  mode          String   @default("solo")
+  status        String   @default("generating")
+  isSynthesized Boolean  @default(false) @map("is_synthesized")
+  featureInput  Json     @default("{}") @map("feature_input")
+  targetAgentCount Int    @default(10) @map("target_agent_count")
+  config        Json     @default("{}")
+  startedAt     DateTime @default(now()) @map("started_at") @db.Timestamptz
+  endedAt       DateTime? @map("ended_at") @db.Timestamptz
+
+  session       Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  insights      Insight[]
+  interactions  AgentInteraction[]
+  logs          Log[]
+  usages        Usage[]
+  evaluations   Evaluation[]
+  simulationAgents SimulationAgent[]
+  clusters      Cluster[]
+  strategies    Strategy[]
+  userFlows     UserFlow[]
+  taskFlows     TaskFlow[]
+  iaNodes       IaNode[]
+  iaEdges       IaEdge[]
+  designPrompts DesignPrompt[]
+
+  @@index([sessionId], name: "idx_simulations_session_id")
+  @@index([status], name: "idx_simulations_status")
+  @@map("simulations")
+}
+
+model SimulationAgent {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  simulationId String   @map("simulation_id") @db.Uuid
+  personaId    String   @map("persona_id") @db.Uuid
+  isActive     Boolean  @default(false) @map("is_active")
+  role         String   @default("participant")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  simulation   Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  persona      Persona    @relation(fields: [personaId], references: [id], onDelete: Cascade)
+
+  @@index([simulationId], name: "idx_sim_agents_simulation")
+  @@index([personaId], name: "idx_sim_agents_persona")
+  @@map("simulation_agents")
+}
+
+model Insight {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId       String   @map("session_id") @db.Uuid
+  simulationId    String?  @map("simulation_id") @db.Uuid
+  summary         String?
+  painPoints      Json     @default("[]") @map("pain_points")
+  featureRequests Json     @default("[]") @map("feature_requests")
+  sentiment       Json     @default("{}")
+  keyObjections   Json     @default("[]") @map("key_objections")
+  confidence      Json     @default("{}")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  session         Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  simulation      Simulation? @relation(fields: [simulationId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId], name: "idx_insights_session_id")
+  @@index([simulationId], name: "idx_insights_simulation_id")
+  @@map("insights")
+}
+
+model AgentInteraction {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId        String   @map("session_id") @db.Uuid
+  simulationId     String?  @map("simulation_id") @db.Uuid
+  fromPersonaId    String   @map("from_persona_id") @db.Uuid
+  toPersonaId      String   @map("to_persona_id") @db.Uuid
+  interactionType  String   @map("interaction_type")
+  weight           Float    @default(1.0)
+  context          String?
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  session          Session      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  simulation       Simulation?  @relation(fields: [simulationId], references: [id], onDelete: SetNull)
+  fromPersona      Persona      @relation("InteractionFromPersona", fields: [fromPersonaId], references: [id], onDelete: Cascade)
+  toPersona        Persona      @relation("InteractionToPersona", fields: [toPersonaId], references: [id], onDelete: Cascade)
+
+  @@index([simulationId], name: "idx_interactions_simulation")
+  @@index([fromPersonaId], name: "idx_interactions_from")
+  @@index([toPersonaId], name: "idx_interactions_to")
+  @@map("agent_interactions")
+}
+
+model PromptVersion {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type       String
+  content    String
+  version    Int      @default(1)
+  isActive   Boolean  @default(true) @map("is_active")
+  metadata   Json?    @default("{}")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  logs       Log[]
+
+  // Note: For actual PG, a partial unique index on type WHERE is_active = true is recommended
+  @@index([type, version(sort: Desc)], name: "idx_prompt_versions_type")
+  @@map("prompt_versions")
+}
+
+model Log {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId        String?  @map("session_id") @db.Uuid
+  simulationId     String?  @map("simulation_id") @db.Uuid
+  event            String
+  payload          Json     @default("{}")
+  latencyMs        Int?     @map("latency_ms")
+  promptVersionId  String?  @map("prompt_version_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  session          Session? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  simulation       Simulation? @relation(fields: [simulationId], references: [id], onDelete: SetNull)
+  promptVersion    PromptVersion? @relation(fields: [promptVersionId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId, createdAt(sort: Desc)], name: "idx_logs_session")
+  @@index([event, createdAt(sort: Desc)], name: "idx_logs_event")
+  @@map("logs")
+}
+
+model Usage {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sessionId      String?  @map("session_id") @db.Uuid
+  simulationId   String?  @map("simulation_id") @db.Uuid
+  model          String
+  inputTokens    Int      @default(0) @map("input_tokens")
+  outputTokens   Int      @default(0) @map("output_tokens")
+  totalTokens    Int      @default(0) @map("total_tokens")
+  cost           Float    @default(0.0)
+  endpoint       String?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  session        Session? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  simulation     Simulation? @relation(fields: [simulationId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId, createdAt(sort: Desc)], name: "idx_usage_session")
+  @@index([model], name: "idx_usage_model")
+  @@map("usage")
+}
+
+model Evaluation {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  simulationId      String   @map("simulation_id") @db.Uuid
+  personaId         String?  @map("persona_id") @db.Uuid
+  consistencyScore  Float?   @map("consistency_score")
+  realismScore      Float?   @map("realism_score")
+  usefulnessScore   Float?   @map("usefulness_score")
+  overallScore      Float?   @map("overall_score")
+  notes             String?
+  evaluatedBy       String?  @default("auto") @map("evaluated_by")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  simulation        Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  persona           Persona?   @relation(fields: [personaId], references: [id], onDelete: SetNull)
+
+  @@index([simulationId], name: "idx_evaluations_simulation")
+  @@index([personaId], name: "idx_evaluations_persona")
+  @@map("evaluations")
+}
+
+model RawData {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  source    String?
+  content   String
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("raw_data")
+}
+
+model RealitySeed {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  content         String
+  tags            Json     @default("{}")
+  domain          String?
+  source          String?
+  qualityScore    Float?   @map("quality_score")
+  confidenceScore Float?   @map("confidence_score")
+  weight          Float    @default(1.0)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@map("reality_seeds")
+}
+
+model Cluster {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  simulationId   String   @map("simulation_id") @db.Uuid
+  title          String
+  summary        String
+  size           Int
+  emotionalTone  Json     @default("{}") @map("emotional_tone")
+  keyPatterns    Json     @default("[]") @map("key_patterns")
+  conflicts      Json     @default("[]")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  simulation     Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  quotes         ClusterQuote[]
+  agents         ClusterAgent[]
+
+  @@index([simulationId], name: "idx_clusters_simulation")
+  @@map("clusters")
+}
+
+model ClusterQuote {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clusterId  String   @map("cluster_id") @db.Uuid
+  quote      String
+
+  cluster    Cluster  @relation(fields: [clusterId], references: [id], onDelete: Cascade)
+
+  @@index([clusterId], name: "idx_cluster_quotes_cluster")
+  @@map("cluster_quotes")
+}
+
+model ClusterAgent {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clusterId  String   @map("cluster_id") @db.Uuid
+  agentId    String   @map("agent_id") @db.Uuid
+
+  cluster    Cluster  @relation(fields: [clusterId], references: [id], onDelete: Cascade)
+  agent      Persona  @relation(fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@index([clusterId], name: "idx_cluster_agents_cluster")
+  @@index([agentId], name: "idx_cluster_agents_agent")
+  @@map("cluster_agents")
+}
+
+model Strategy {
+  id               String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  simulationId     String               @map("simulation_id") @db.Uuid
+  title            String
+  problemStatement String               @map("problem_statement")
+  priorities       Json                 @default("[]")  // design priorities array
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz
+
+  simulation       Simulation           @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  goals            StrategyGoal[]
+  opportunities    StrategyOpportunity[]
+  ideas            StrategyIdea[]
+  principles       StrategyPrinciple[]
+
+  @@index([simulationId], name: "idx_strategies_simulation")
+  @@map("strategies")
+}
+
+model StrategyGoal {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  strategyId String   @map("strategy_id") @db.Uuid
+  type       String   // user | business
+  content    String
+
+  strategy   Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  @@index([strategyId], name: "idx_strategy_goals_strategy")
+  @@map("strategy_goals")
+}
+
+model StrategyOpportunity {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  strategyId String   @map("strategy_id") @db.Uuid
+  content    String
+
+  strategy   Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  @@index([strategyId], name: "idx_strategy_opportunities_strategy")
+  @@map("strategy_opportunities")
+}
+
+model StrategyIdea {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  strategyId  String   @map("strategy_id") @db.Uuid
+  title       String
+  description String
+
+  strategy    Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  @@index([strategyId], name: "idx_strategy_ideas_strategy")
+  @@map("strategy_ideas")
+}
+
+model StrategyPrinciple {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  strategyId String   @map("strategy_id") @db.Uuid
+  content    String
+
+  strategy   Strategy @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+
+  @@index([strategyId], name: "idx_strategy_principles_strategy")
+  @@map("strategy_principles")
+}
+
+model UserFlow {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  simulationId String   @map("simulation_id") @db.Uuid
+  title        String
+  description  String?
+  steps        Json
+  confidence   String
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  simulation Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  userId       String?  @map("user_id") @db.Uuid
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([simulationId], name: "idx_user_flows_simulation")
+  @@map("user_flows")
+}
+
+model TaskFlow {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  simulationId        String   @map("simulation_id") @db.Uuid
+  name                String
+  relatedUserFlowStep String   @map("related_user_flow_step")
+  steps               Json
+  confidence          String
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  simulation Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  userId       String?  @map("user_id") @db.Uuid
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([simulationId], name: "idx_task_flows_simulation")
+  @@map("task_flows")
+}
+
+model IaNode {
+  id           String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  simulationId String @map("simulation_id") @db.Uuid
+  label        String
+  type         String
+  metadata     Json?  @default("{}")
+
+  simulation Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  userId       String?  @map("user_id") @db.Uuid
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([simulationId], name: "idx_ia_nodes_simulation")
+  @@map("ia_nodes")
+}
+
+model IaEdge {
+  id           String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  simulationId String  @map("simulation_id") @db.Uuid
+  source       String
+  target       String
+  label        String?
+
+  simulation Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+  userId       String?  @map("user_id") @db.Uuid
+  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([simulationId], name: "idx_ia_edges_simulation")
+  @@map("ia_edges")
+}
+
+model DesignPrompt {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  simulationId String   @map("simulation_id") @db.Uuid
+  screenName   String   @map("screen_name")
+  context      String
+  userGoal     String   @map("user_goal")
+  layout       Json     @default("[]")
+  components   Json     @default("[]")
+  interactions Json     @default("[]")
+  designStyle  String   @map("design_style")
+  finalPrompt  String   @map("final_prompt")
+  metadata     Json     @default("{}")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  simulation   Simulation @relation(fields: [simulationId], references: [id], onDelete: Cascade)
+
+  @@index([simulationId], name: "idx_design_prompts_simulation")
+  @@map("design_prompts")
+}
+
+model Subscription {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String   @map("user_id") @db.Uuid
+  plan             String
+  status           String
+  currentPeriodEnd DateTime? @map("current_period_end") @db.Timestamptz
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], name: "idx_subscriptions_user_id")
+  @@map("subscriptions")
+}
+
+model UsageTracking {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId           String   @map("user_id") @db.Uuid
+  simulationId     String?  @map("simulation_id") @db.Uuid
+  agentsGenerated  Int      @default(0) @map("agents_generated")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], name: "idx_usage_tracking_user_id")
+  @@map("usage_tracking")
+}
+

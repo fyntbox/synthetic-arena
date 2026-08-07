@@ -1,0 +1,554 @@
+/* ============================================
+ * Global Styles — Synex Flow
+ * Multi-Agent UX Simulator
+ * ============================================ */
+
+@import "tailwindcss";
+
+/* ---- Theme Variables ---- */
+:root,
+html.light {
+  --color-bg: #f7f8f9;
+  --color-surface: rgba(0, 0, 0, 0.02);
+  --color-surface-raised: #ffffff;
+  --color-border: rgba(0, 0, 0, 0.08);
+  --color-text: #000000;
+  --color-text-secondary: #333333;
+  --color-text-muted: rgba(0, 0, 0, 0.5);
+  --color-primary: #000000;
+  --color-secondary: #333333;
+  --color-header-bg: rgba(255, 255, 255, 0.85);
+  --color-card-bg: #ffffff;
+  --color-input-bg: rgba(0, 0, 0, 0.02);
+  --color-input-border: rgba(0, 0, 0, 0.08);
+  --color-overlay: rgba(0, 0, 0, 0.3);
+  --scrollbar-thumb: rgba(0, 0, 0, 0.25);
+  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.4);
+}
+
+html.dark {
+  --color-bg: #0a0a0a;
+  --color-surface: rgba(255, 255, 255, 0.04);
+  --color-surface-raised: #111111;
+  --color-border: rgba(255, 255, 255, 0.1);
+  --color-text: #ffffff;
+  --color-text-secondary: #aaaaaa;
+  --color-text-muted: rgba(255, 255, 255, 0.4);
+  --color-primary: #ffffff;
+  --color-secondary: #f3f4f6;
+  --color-header-bg: rgba(10, 10, 10, 0.85);
+  --color-card-bg: #111111;
+  --color-input-bg: rgba(255, 255, 255, 0.02);
+  --color-input-border: rgba(255, 255, 255, 0.2);
+  --color-overlay: rgba(0, 0, 0, 0.8);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.25);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.4);
+}
+
+/* ---- Base ---- */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family:
+    var(--font-inter),
+    "Inter",
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  overflow-y: auto;
+  min-height: 100%;
+  /* Prevent tap highlight on mobile */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Mobile touch improvements */
+* {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Safe area inset support for notched devices */
+.safe-top    { padding-top:    env(safe-area-inset-top, 0px); }
+.safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.safe-left   { padding-left:   env(safe-area-inset-left,  0px); }
+.safe-right  { padding-right:  env(safe-area-inset-right, 0px); }
+
+/* Force all text to use Inter, even if font-mono is specified */
+.font-mono {
+  font-family: var(--font-inter), "Inter", sans-serif !important;
+}
+
+.text-force-white {
+  color: #ffffff !important;
+}
+
+button,
+[role="button"],
+.cursor-pointer {
+  cursor: pointer !important;
+}
+
+/* ---- Custom Scrollbar ---- */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 10px;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+.scrollbar-thin::-webkit-scrollbar {
+  width: 3px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* ---- Custom Animations ---- */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideLeft {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes glow-pulse {
+  0%,
+  100% {
+    opacity: 0.8;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.4s ease-out forwards;
+}
+
+.animate-slideDown {
+  animation: slideDown 0.3s ease-out forwards;
+}
+
+.animate-slideLeft {
+  animation: slideLeft 0.3s ease-out forwards;
+}
+
+.animate-shimmer {
+  animation: shimmer 2s ease-in-out infinite;
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+.animate-glow-pulse {
+  animation: glow-pulse 2s ease-in-out infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes bounce {
+  0%,
+  100% {
+    transform: translateY(-25%);
+    animation-timing-function: cubic-bezier(0.8, 0, 1, 1);
+  }
+  50% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+.animate-pulse {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-bounce {
+  animation: bounce 1s infinite;
+}
+
+/* ---- React Flow Overrides ---- */
+.react-flow__node {
+  cursor: pointer !important;
+}
+
+.react-flow__edge-path {
+  transition: stroke-opacity 0.3s ease;
+}
+
+.react-flow__background {
+  background: transparent !important;
+}
+
+.react-flow__minimap {
+  display: none;
+}
+
+/* Make React Flow controls match our dark theme */
+.react-flow__controls {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 12px !important;
+}
+
+.react-flow__controls-button {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  fill: rgba(255, 255, 255, 0.4) !important;
+}
+
+.react-flow__controls-button:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  fill: rgba(255, 255, 255, 0.6) !important;
+}
+
+/* ---- Selection and Focus ---- */
+::selection {
+  background: rgba(99, 102, 241, 0.3);
+  color: white;
+}
+
+*:focus-visible {
+  outline: 2px solid rgba(99, 102, 241, 0.5);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---- Background Gradient Mesh ---- */
+.bg-mesh {
+  background:
+    radial-gradient(
+      ellipse at 20% 50%,
+      rgba(255, 255, 255, 0.03) 0%,
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse at 80% 20%,
+      rgba(255, 255, 255, 0.02) 0%,
+      transparent 50%
+    ),
+    var(--color-bg);
+  background-size:
+    100% 100%,
+    100% 100%,
+    100% 100%;
+}
+
+html.light .bg-mesh {
+  background: var(--color-bg);
+}
+
+/* ---- Line Clamp Utilities ---- */
+.line-clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---- Mobile Drawer / Sheet ---- */
+.mobile-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-card-bg);
+  animation: slideUp 0.3s ease-out forwards;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+.animate-slideUp {
+  animation: slideUp 0.3s ease-out forwards;
+}
+
+.mobile-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  background: var(--color-overlay);
+  animation: fadeIn 0.2s ease-out forwards;
+}
+
+/* ---- Horizontal scrollable tabs (mobile toolbar) ---- */
+.tabs-scroll {
+  display: flex;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  gap: 0.25rem;
+}
+
+.tabs-scroll::-webkit-scrollbar { display: none; }
+
+.tabs-scroll > * {
+  scroll-snap-align: start;
+  flex-shrink: 0;
+}
+
+/* ============================================
+ * Light Theme Global Overrides
+ * Remaps hardcoded dark-mode utility classes
+ * ============================================ */
+
+/* Background overrides */
+html.light .bg-\[\#0a0a1a\] {
+  background-color: #ffffff !important;
+}
+html.light .bg-\[\#0a0a0a\] {
+  background-color: #ffffff !important;
+}
+html.light .bg-\[\#0a0a0a\]\/80 {
+  background-color: rgba(255, 255, 255, 0.85) !important;
+}
+html.light .bg-\[\#111\] {
+  background-color: #ffffff !important;
+}
+html.light .bg-\[\#0d0d0d\] {
+  background-color: #ffffff !important;
+}
+html.light .bg-\[\#0d0d0d\]\/50 {
+  background-color: rgba(255, 255, 255, 0.5) !important;
+}
+html.light .bg-white\/\[0\.02\] {
+  background-color: rgba(0, 0, 0, 0.02) !important;
+}
+html.light .bg-white\/\[0\.04\] {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+}
+html.light .bg-white\/5 {
+  background-color: rgba(0, 0, 0, 0.03) !important;
+}
+html.light .bg-white\/10 {
+  background-color: rgba(0, 0, 0, 0.06) !important;
+}
+html.light .hover\:bg-white\/5:hover {
+  background-color: rgba(0, 0, 0, 0.03) !important;
+}
+html.light .hover\:bg-white\/\[0\.04\]:hover {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+}
+
+/* Text overrides */
+html.light .text-white {
+  color: #1a1a2e !important;
+}
+html.light .text-white\/90 {
+  color: rgba(26, 26, 46, 0.9) !important;
+}
+html.light .text-white\/80 {
+  color: rgba(26, 26, 46, 0.8) !important;
+}
+html.light .text-white\/70 {
+  color: rgba(26, 26, 46, 0.7) !important;
+}
+html.light .text-white\/60 {
+  color: rgba(26, 26, 46, 0.6) !important;
+}
+html.light .text-white\/55 {
+  color: rgba(26, 26, 46, 0.55) !important;
+}
+html.light .text-white\/50 {
+  color: rgba(26, 26, 46, 0.5) !important;
+}
+html.light .text-white\/40 {
+  color: rgba(26, 26, 46, 0.4) !important;
+}
+html.light .text-white\/35 {
+  color: rgba(26, 26, 46, 0.35) !important;
+}
+html.light .text-white\/30 {
+  color: rgba(26, 26, 46, 0.3) !important;
+}
+html.light .text-white\/25 {
+  color: rgba(26, 26, 46, 0.25) !important;
+}
+html.light .text-white\/20 {
+  color: rgba(26, 26, 46, 0.2) !important;
+}
+html.light .hover\:text-white:hover {
+  color: #1a1a2e !important;
+}
+html.light .placeholder-white\/30::placeholder {
+  color: rgba(26, 26, 46, 0.3) !important;
+}
+
+/* Border overrides */
+html.light .border-white\/5 {
+  border-color: rgba(0, 0, 0, 0.06) !important;
+}
+html.light .border-white\/10 {
+  border-color: rgba(0, 0, 0, 0.08) !important;
+}
+html.light .border-white\/\[0\.02\] {
+  border-color: rgba(0, 0, 0, 0.04) !important;
+}
+html.light .border-dashed.border-white\/10 {
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+html.light .hover\:border-white\/10:hover {
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+html.light .hover\:border-white\/20:hover {
+  border-color: rgba(0, 0, 0, 0.15) !important;
+}
+html.light .focus\:border-white\/20:focus {
+  border-color: rgba(0, 0, 0, 0.15) !important;
+}
+
+/* Shadow overrides */
+
+/* Button overrides */
+html.light .bg-white.text-black {
+  background-color: #1a1a2e !important;
+  color: #ffffff !important;
+}
+html.light .bg-white.text-black:hover {
+  background-color: #2a2a4e !important;
+}
+html.light .hover\:bg-white\/90:hover {
+  background-color: #2a2a4e !important;
+}
+html.light .fill-black {
+  fill: #ffffff !important;
+}
+
+/* Experience Primary Button */
+.btn-experience-primary {
+  @apply bg-(--color-primary) text-(--color-bg) font-semibold rounded-[6px] hover:opacity-90 active:scale-[0.98] transition-all flex items-center justify-center gap-2;
+}
+
+/* Experience Disabled Button */
+.btn-experience-disabled {
+  @apply bg-white/5 text-white/20 border border-white/5 cursor-not-allowed shadow-none;
+}
+
+html.light .btn-experience-disabled {
+  background-color: rgba(0, 0, 0, 0.04) !important;
+  color: rgba(0, 0, 0, 0.25) !important;
+  border-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Card borders in light mode */
+html.light .rounded-\[6px\].border {
+  box-shadow: none;
+}
+
+/* React Flow light overrides */
+html.light .react-flow__controls {
+  background: rgba(0, 0, 0, 0.03) !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+}
+html.light .react-flow__controls-button {
+  background: rgba(0, 0, 0, 0.02) !important;
+  border-color: rgba(0, 0, 0, 0.08) !important;
+  fill: rgba(0, 0, 0, 0.4) !important;
+}
+html.light .react-flow__controls-button:hover {
+  background: rgba(0, 0, 0, 0.06) !important;
+  fill: rgba(0, 0, 0, 0.6) !important;
+}
+
+/* Selection in light mode */
+html.light ::selection {
+  background: rgba(99, 102, 241, 0.2);
+  color: #1a1a2e;
+}
