@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../lib/prisma';
-import { requireAuth } from '../../../lib/auth';
+import { getValidUserId } from '../../../lib/auth';
 
 const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
 const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'google/gemma-4-31b-it';
@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'simulationId is required' }, { status: 400 });
     }
 
-    const userId = await requireAuth();
+    const userId = await getValidUserId();
 
     // ── Load simulation + clusters + personas + strategy ─────────────────────────────
     const simulation = await prisma.simulation.findUnique({
@@ -162,8 +162,9 @@ Output MUST be strictly JSON:
     }
 
     // Delete existing flows
-    await prisma.userFlow.deleteMany({ where: { simulationId, userId } });
-    await prisma.taskFlow.deleteMany({ where: { simulationId, userId } });
+    const deleteFilter = userId ? { simulationId, userId } : { simulationId };
+    await prisma.userFlow.deleteMany({ where: deleteFilter });
+    await prisma.taskFlow.deleteMany({ where: deleteFilter });
 
     // Save to DB
     const createdUserFlow = await prisma.userFlow.create({
@@ -183,6 +184,7 @@ Output MUST be strictly JSON:
     });
   } catch (error) {
     console.error('[FLOWS_GENERATE]', error);
-    return NextResponse.json({ error: 'Failed to generate flows' }, { status: 500 });
+    const errorMessage = error instanceof Error ? error.message : 'Failed to generate flows';
+    return NextResponse.json({ error: errorMessage }, { status: 500 });
   }
 }

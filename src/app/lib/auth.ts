@@ -1,5 +1,6 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
+import { prisma } from './prisma';
 
 const secretKey = process.env.JWT_SECRET_KEY || 'default_super_secret_key_for_development';
 const key = new TextEncoder().encode(secretKey);
@@ -57,3 +58,20 @@ export async function requireAuth() {
   const session = await getSession();
   return session.user.id;
 }
+
+export async function getValidUserId(): Promise<string | null> {
+  const userId = await requireAuth();
+  if (!userId || userId === '00000000-0000-0000-0000-000000000000') {
+    return null;
+  }
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true },
+    });
+    return user ? user.id : null;
+  } catch {
+    return null;
+  }
+}
+

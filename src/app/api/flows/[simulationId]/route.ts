@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../lib/prisma';
-import { requireAuth } from '../../../lib/auth';
+import { getValidUserId } from '../../../lib/auth';
 
 export async function GET(
   request: NextRequest,
@@ -13,25 +13,26 @@ export async function GET(
       return NextResponse.json({ error: 'simulationId is required' }, { status: 400 });
     }
 
-    const userId = await requireAuth();
+    const userId = await getValidUserId();
+    const queryFilter = userId ? { simulationId, userId } : { simulationId };
 
     const userFlows = await prisma.userFlow.findMany({
-      where: { simulationId, userId },
+      where: queryFilter,
       orderBy: { createdAt: 'desc' },
       take: 1
     });
 
     const taskFlows = await prisma.taskFlow.findMany({
-      where: { simulationId, userId },
+      where: queryFilter,
       orderBy: { createdAt: 'desc' }
     });
 
     const iaNodes = await prisma.iaNode.findMany({
-      where: { simulationId, userId }
+      where: queryFilter
     });
 
     const iaEdges = await prisma.iaEdge.findMany({
-      where: { simulationId, userId }
+      where: queryFilter
     });
 
     return NextResponse.json({

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../lib/prisma';
-import { requireAuth } from '../../../lib/auth';
+import { getValidUserId } from '../../../lib/auth';
 
 export async function POST(request: NextRequest) {
   try {
@@ -11,10 +11,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'simulationId is required' }, { status: 400 });
     }
 
-    const userId = await requireAuth();
+    const userId = await getValidUserId();
+    const filter = userId ? { simulationId, userId } : { simulationId };
 
     const userFlows = await prisma.userFlow.findMany({
-      where: { simulationId, userId },
+      where: filter,
       orderBy: { createdAt: 'desc' },
       take: 1
     });
@@ -27,8 +28,8 @@ export async function POST(request: NextRequest) {
     const steps = userFlow.steps as string[];
 
     // Clear existing IA
-    await prisma.iaNode.deleteMany({ where: { simulationId, userId } });
-    await prisma.iaEdge.deleteMany({ where: { simulationId, userId } });
+    await prisma.iaNode.deleteMany({ where: filter });
+    await prisma.iaEdge.deleteMany({ where: filter });
 
     const nodesData: Array<{ label: string; type: string; tempId: string }> = [];
     const edgesData: Array<{ sourceTempId: string; targetTempId: string; label: string }> = [];
