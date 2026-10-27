@@ -4,15 +4,18 @@ import { startLLMTracking } from '../../../../lib/observability';
 import { requireAuth } from '../../../../lib/auth';
 import { getSubscription } from '../../../../lib/database-extended';
 
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'google/gemma-4-31b-it';
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+import { getEffectiveAIConfig } from '../../../../lib/aiConfig';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
+  if (!id || id === 'undefined' || id === 'null' || !UUID_REGEX.test(id)) {
+    return NextResponse.json({ clusters: [] });
+  }
   try {
     const clusters = await prisma.cluster.findMany({
       where: { simulationId: id },
@@ -89,22 +92,35 @@ export async function POST(
       }
     }
 
+    const isDirectData = Boolean(
+      simulation.mode === 'data_upload' ||
+      (simulation.featureInput && (simulation.featureInput as any).isDirectData)
+    );
+
     const interviewedCount = Object.values(messagesByPersona).filter(h => h.some(m => m.role === 'assistant')).length;
-    if (interviewedCount < 5) {
+    if (!isDirectData && interviewedCount < 5) {
       return NextResponse.json({ error: 'Minimum of 5 1:1 user interviews required to generate segmentation. Please interview at least 5 different agents.' }, { status: 400 });
     }
 
-    // Format data for LLM - ONLY include agents who have actually been interviewed
-    const interviewedPersonas = personas.filter(p => {
-      const msgs = messagesByPersona[p.id] || [];
-      return msgs.some(m => m.role === 'assistant'); // Must have at least one response
-    });
+    // Format data for LLM
+    let agentData = '';
+    if (isDirectData) {
+      agentData = personas.map(p => {
+        const em = (p as any).empathyMap || {};
+        return `Persona: ${p.name} (${p.archetype || p.role})\nGoals: ${JSON.stringify(p.goals)}\nFrustrations: ${JSON.stringify(p.frustrations)}\nEmpathy Map Says: ${JSON.stringify(em.says || [])}\nEmpathy Map Thinks: ${JSON.stringify(em.thinks || [])}\n`;
+      }).join('\n---\n');
+    } else {
+      const interviewedPersonas = personas.filter(p => {
+        const msgs = messagesByPersona[p.id] || [];
+        return msgs.some(m => m.role === 'assistant'); // Must have at least one response
+      });
 
-    const agentData = interviewedPersonas.map(p => {
-      const msgs = messagesByPersona[p.id] || [];
-      const transcript = msgs.map(m => `${m.role === 'user' ? 'Interviewer' : p.name}: ${m.content}`).join('\n');
-      return `Agent ID: ${p.id}\nName: ${p.name}\nArchetype: ${p.archetype}\nTranscript:\n${transcript}\n---\n`;
-    }).join('\n');
+      agentData = interviewedPersonas.map(p => {
+        const msgs = messagesByPersona[p.id] || [];
+        const transcript = msgs.map(m => `${m.role === 'user' ? 'Interviewer' : p.name}: ${m.content}`).join('\n');
+        return `Agent ID: ${p.id}\nName: ${p.name}\nArchetype: ${p.archetype}\nTranscript:\n${transcript}\n---\n`;
+      }).join('\n');
+    }
 
     const featureIdea = simulation.featureInput && typeof simulation.featureInput === 'object' && 'idea' in simulation.featureInput 
         ? (simulation.featureInput as any).idea 
@@ -143,14 +159,16 @@ Agent Data:
 ${agentData}
 `;
 
-    const response = await fetch(OPENROUTER_URL, {
+    const aiConfig = getEffectiveAIConfig(request);
+
+    const response = await fetch(aiConfig.endpoint, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
+        'Authorization': `Bearer ${aiConfig.apiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: OPENROUTER_MODEL,
+        model: aiConfig.model,
         messages: [
           { role: 'system', content: 'You are an expert UX researcher. Always respond with a valid JSON array only, no markdown formatting.' },
           { role: 'user', content: prompt }

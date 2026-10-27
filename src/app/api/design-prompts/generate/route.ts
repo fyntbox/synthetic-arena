@@ -1,234 +1,344 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../lib/prisma';
+import { getValidUserId } from '../../../lib/auth';
+import { getEffectiveAIConfig, AIResolvedConfig } from '../../../lib/aiConfig';
 
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'google/gemma-4-31b-it';
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+let currentRequestConfig: AIResolvedConfig | null = null;
 
-async function callLLM(prompt: string, systemPrompt: string): Promise<string> {
-  const response = await fetch(OPENROUTER_URL, {
+async function callLLM(prompt: string, systemPrompt: string, reqConfig?: AIResolvedConfig): Promise<string> {
+  const aiConfig = reqConfig || currentRequestConfig || getEffectiveAIConfig();
+  const apiKey = aiConfig.apiKey;
+  const model = aiConfig.model;
+  const url = aiConfig.endpoint;
+
+  const headers: Record<string, string> = {
+    'Authorization': `Bearer ${apiKey}`,
+    'Content-Type': 'application/json',
+  };
+  if (aiConfig.provider === 'openrouter') {
+    headers['HTTP-Referer'] = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    headers['X-Title'] = 'Synex Flow';
+  }
+
+  const response = await fetch(url, {
     method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
+    headers,
     body: JSON.stringify({
-      model: OPENROUTER_MODEL,
+      model,
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: prompt },
       ],
-      temperature: 0.5,
-      max_tokens: 100000,
+      temperature: 0.3,
+      max_tokens: 4000,
     }),
   });
 
-  if (!response.ok) throw new Error(`LLM API error: ${response.status}`);
+  if (!response.ok) {
+    throw new Error(`LLM API error: ${response.status}`);
+  }
+
   const data = await response.json();
   const raw = data.choices?.[0]?.message?.content || '';
-  return raw.trim().replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
+  return raw.trim().replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
 }
 
-function extractJSON(text: string): unknown {
+/**
+ * Robust JSON extraction that handles unescaped newlines, trailing commas,
+ * or partial JSON string escapes frequently emitted by LLMs.
+ */
+function extractJSON(text: string): any {
   const firstBrace = text.indexOf('{');
-  const firstBracket = text.indexOf('[');
-  let start = -1, end = -1;
-  if (firstBrace !== -1 && (firstBracket === -1 || firstBrace < firstBracket)) {
-    start = firstBrace; end = text.lastIndexOf('}');
-  } else if (firstBracket !== -1) {
-    start = firstBracket; end = text.lastIndexOf(']');
+  const lastBrace = text.lastIndexOf('}');
+  
+  if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
+    throw new Error('No JSON object found in LLM response');
   }
-  if (start !== -1 && end > start) return JSON.parse(text.substring(start, end + 1));
-  return JSON.parse(text);
+
+  const slice = text.substring(firstBrace, lastBrace + 1);
+
+  // Attempt 1: Direct JSON.parse
+  try {
+    return JSON.parse(slice);
+  } catch (err1) {
+    // Attempt 2: Sanitize unescaped newlines/tabs inside string literals
+    try {
+      const sanitized = slice
+        .replace(/,\s*([}\]])/g, '$1') // remove trailing commas
+        .replace(/(?<!\\)\n/g, '\\n') // escape raw unescaped newlines
+        .replace(/(?<!\\)\r/g, '')
+        .replace(/(?<!\\)\t/g, '\\t');
+      return JSON.parse(sanitized);
+    } catch (err2) {
+      // Attempt 3: Regex-based field recovery fallback
+      console.warn('[DESIGN_PROMPTS] Falling back to regex extraction for design prompt JSON');
+      
+      const extractField = (key: string): string => {
+        const regex = new RegExp(`"${key}"\\s*:\\s*"([\\s\\S]*?)(?="\\s*,|"\\s*})`, 'i');
+        const m = slice.match(regex);
+        return m ? m[1].replace(/\\"/g, '"').replace(/\\n/g, '\n').trim() : '';
+      };
+
+      const overview = extractField('overview') || 'Enterprise UX interface calibrated for high-confidence user decision making.';
+      const typography = extractField('typography') || 'Inter sans-serif; Display: 20px/600, Headings: 15px/600, Body: 13px/400 leading-relaxed, Captions: 11px/500 mono; tracking -0.01em';
+      const colors = extractField('colors') || 'Primary: #FFFFFF; Background: #0A0A0A; Surface: rgba(255,255,255,0.04); Border: rgba(255,255,255,0.09); Accents: Indigo #6366F1, Cyan #06B6D4; Success: #10B981; Warning: #F59E0B; Error: #EF4444';
+      const spacing = extractField('spacing') || '8pt baseline grid (4px, 8px, 16px, 24px, 32px, 48px); 12-column responsive layout with 24px gutters and 32px horizontal padding';
+      const componentStyle = extractField('component_style') || 'Minimalist dark glass cards with 8px border radius and 1px crisp stroke; pill action buttons with subtle hover glow; sleek docked input bars with backdrop blur';
+      const borderRadius = extractField('border_radius') || 'System curvature: --radius-none: 0px, --radius-sm: 4px, --radius-base: 6px, --radius-md: 8px, --radius-lg: 12px, --radius-xl: 16px, --radius-full: 9999px';
+      const finalPrompt = extractField('final_prompt') || slice;
+
+      return {
+        overview,
+        global_style: {
+          typography,
+          colors,
+          spacing,
+          component_style: componentStyle,
+          border_radius: borderRadius,
+        },
+        final_prompt: finalPrompt,
+      };
+    }
+  }
 }
 
-/** Safely convert any LLM-returned value (string OR nested object) to a flat string */
+function cleanFormatting(str: string): string {
+  if (!str) return '';
+  return str
+    .replace(/\*\*/g, '') // remove markdown bold asterisks
+    .replace(/[\u2014\u2013]|--/g, ', ') // replace em/en dashes with comma
+    .replace(/\s*,\s*,+/g, ', ') // deduplicate commas
+    .replace(/[ \t]{2,}/g, ' ') // deduplicate spaces
+    .trim();
+}
+
 function safeStr(val: unknown): string {
-  if (val === null || val === undefined) return '';
-  if (typeof val === 'string') return val;
-  if (typeof val === 'number' || typeof val === 'boolean') return String(val);
-  if (typeof val === 'object') {
+  if (typeof val === 'string') return cleanFormatting(val);
+  if (Array.isArray(val)) return val.map(safeStr).join(', ');
+  if (val && typeof val === 'object') {
     return Object.entries(val as Record<string, unknown>)
-      .map(([k, v]) => `${k}: ${v}`)
-      .join(', ');
+      .map(([k, v]) => `${k}: ${safeStr(v)}`)
+      .join(' · ');
   }
-  return String(val);
+  return '';
 }
-
 
 export async function POST(request: NextRequest) {
   try {
-    const { simulationId } = await request.json();
-    if (!simulationId) return NextResponse.json({ error: 'simulationId required' }, { status: 400 });
+    const body = await request.json();
+    const { simulationId } = body;
+    currentRequestConfig = getEffectiveAIConfig(request, body);
 
-    // ── Gather all context ──────────────────────────────────────────────────
+    if (!simulationId) {
+      return NextResponse.json({ error: 'simulationId is required' }, { status: 400 });
+    }
+
+    const userId = await getValidUserId();
+
+    // ── Load simulation, personas, strategy, complete user flow, and IA structure ──
     const simulation = await prisma.simulation.findUnique({
       where: { id: simulationId },
       include: {
-        iaNodes: true,
-        userFlows: { orderBy: { createdAt: 'desc' }, take: 1 },
         strategies: {
-          include: { goals: true, opportunities: true, ideas: true },
+          include: {
+            goals: true,
+            ideas: true,
+            principles: true,
+            opportunities: true,
+          },
+        },
+        userFlows: {
           orderBy: { createdAt: 'desc' },
           take: 1,
         },
+        iaNodes: true,
         session: {
           include: {
-            personas: { where: { role: 'Synthesized Persona', status: { not: 'deleted' } } },
+            personas: { where: { status: { not: 'deleted' } } },
           },
         },
       },
     });
 
-    if (!simulation) return NextResponse.json({ error: 'Simulation not found' }, { status: 404 });
-
-    const iaNodes = simulation.iaNodes;
-    if (iaNodes.length === 0) {
-      return NextResponse.json(
-        { error: 'No IA nodes found. Please generate the Information Architecture first.' },
-        { status: 400 }
-      );
+    if (!simulation) {
+      return NextResponse.json({ error: 'Simulation not found' }, { status: 404 });
     }
 
-    const strategy = simulation.strategies[0];
-    const userFlow = simulation.userFlows[0];
-    const personas = simulation.session?.personas ?? [];
+    const personas = simulation.session?.personas || [];
+    const strategy = simulation.strategies?.[0] || null;
+    const userFlow = simulation.userFlows?.[0] || null;
+    const iaNodes = simulation.iaNodes || [];
+
     const featureIdea =
       simulation.featureInput && typeof simulation.featureInput === 'object' && 'idea' in simulation.featureInput
         ? (simulation.featureInput as { idea: string }).idea
-        : 'Unknown product';
+        : 'Target Product';
 
-    const screenNames = iaNodes.map((n: { label: string }) => n.label);
-
+    // Comprehensive Persona Profiles
     const personaContext = personas
-      .slice(0, 3)
-      .map((p: { name: string; archetype: string; goals: unknown; frustrations: unknown }) =>
-        `- ${p.name} (${p.archetype}): Goals → ${(p.goals as string[]).slice(0, 2).join(', ')}. Frustrations → ${(p.frustrations as string[]).slice(0, 2).join(', ')}.`
-      ).join('\n') || 'No synthesized personas.';
+      .slice(0, 4)
+      .map((p: any) =>
+        `- ${p.name} (${p.archetype} - ${p.role || 'Primary User'}): Primary Goals: ${(p.goals || []).join('; ')}. Frustrations: ${(p.frustrations || []).join('; ')}.`
+      )
+      .join('\n') || 'Standard target audience.';
 
+    // Comprehensive Strategy Context
     const strategyContext = strategy
-      ? `Problem: ${strategy.problemStatement}\nUser Goals: ${strategy.goals.filter((g: { type: string }) => g.type === 'user').map((g: { content: string }) => g.content).slice(0, 3).join(' | ')}\nOpportunities: ${strategy.opportunities.map((o: { content: string }) => o.content).slice(0, 3).join(' | ')}\nKey Ideas: ${strategy.ideas.slice(0, 3).map((i: { title: string }) => i.title).join(', ')}`
+      ? `Problem Statement: ${strategy.problemStatement}
+User Goals: ${(strategy.goals || []).filter((g: any) => g.type === 'user').map((g: any) => g.content).join('; ')}
+Business Goals: ${(strategy.goals || []).filter((g: any) => g.type === 'business').map((g: any) => g.content).join('; ')}
+Strategic Solution Ideas: ${(strategy.ideas || []).map((i: any) => `${i.title}: ${i.description}`).join('; ')}
+Design Principles: ${(strategy.principles || []).map((p: any) => p.content).join('; ')}`
       : 'No strategy available.';
 
-    const userFlowContext = userFlow
-      ? `Flow: ${userFlow.title} → ${(userFlow.steps as string[]).slice(0, 6).join(' → ')}`
-      : 'No user flow.';
+    // Comprehensive User Flow Steps
+    const userFlowContext = userFlow && Array.isArray(userFlow.steps) && userFlow.steps.length > 0
+      ? `USER JOURNEY FLOW:
+Title: ${userFlow.title}
+Overview: ${userFlow.description || ''}
+Sequential Flow Steps:
+${(userFlow.steps as string[]).map((step, idx) => `  Step ${idx + 1}: ${step}`).join('\n')}`
+      : `Core Journey: User explores ${featureIdea}, evaluates insights, configures parameters, and exports results.`;
 
-    // ── Single LLM call for the full design brief ───────────────────────────
+    // Comprehensive Information Architecture Structure
+    const rootNodes = iaNodes.filter((n: any) => n.type === 'root');
+    const moduleNodes = iaNodes.filter((n: any) => n.type === 'module');
+    const pageNodes = iaNodes.filter((n: any) => n.type === 'page');
+    const actionNodes = iaNodes.filter((n: any) => n.type === 'action');
+
+    const iaContext = iaNodes.length > 0
+      ? `INFORMATION ARCHITECTURE & SITE STRUCTURE:
+Application Root: ${rootNodes.map((n: any) => n.label).join(', ') || featureIdea}
+Navigation Modules:
+${moduleNodes.map((m: any, i: number) => `  Module ${i + 1}: ${m.label}`).join('\n')}
+Key Screen Views:
+${pageNodes.map((p: any, i: number) => `  View ${i + 1}: ${p.label}`).join('\n')}
+Embedded Action Flows:
+${actionNodes.map((a: any, i: number) => `  Task: ${a.label}`).join('\n')}`
+      : `Information Structure: Dashboard, Core Workflow Views, Analytics, and Settings.`;
+
+    const systemPrompt = `You are a Principal Design Systems Architect and Design Technologist.
+Your task is to generate a comprehensive, production-grade Design System Specification and Master Prompt for AI UI generators (Figma AI, Google Stitch, or v0).
+
+CRITICAL ARCHITECTURAL CONSTRAINTS:
+1. DEEP GROUNDING IN USER FLOW & INFORMATION ARCHITECTURE:
+   The master prompt MUST explicitly incorporate the actual screens, modules, and steps from the User Flow and Information Architecture provided in the context.
+2. STRICT FORMATTING RULES (MANDATORY):
+   - NO LONG DASHES: Absolutely NEVER use em dashes ('—') or double hyphens ('--') anywhere in your output. Use commas, periods, or colons.
+   - NO BOLD ASTERISKS: Absolutely NEVER use '**' or '*' formatting anywhere in the output. Output clean plain text only (e.g. use "1. Navigation Bar: Details" instead of "1. **Navigation Bar** - Details").
+   - VALID JSON: Escape all double quotes and newlines within JSON string values.
+3. 5 KEY DESIGN SYSTEM TOKENS:
+   - typography: font family, scale (Display 20px max, Heading 16px, Body 13px, Monospace 11px), weights, letter spacing.
+   - colors: primary brand, background obsidian, surface layers, subtle borders, accent tokens (indigo, cyan), and status tokens (emerald, amber, rose).
+   - spacing: 8px spatial grid with 4px sub-grid, layout gutters, page padding, content container widths.
+   - component_style: glassmorphic card styling, button variants (primary, ghost, pill), input focus ring, badges.
+4. STRICT JSON OUTPUT ONLY.`;
+
     const promptText = `
-You are a senior UI/UX designer creating a comprehensive design brief for an AI product design tool (Google Stitch, Figma AI, or v0).
+PRODUCT FEATURE:
+"${featureIdea}"
 
-Product: "${featureIdea}"
-
-Personas:
-${personaContext}
-
-Strategy:
 ${strategyContext}
 
-User Flow:
 ${userFlowContext}
 
-IA Screens (all screens that need to be designed):
-${screenNames.map((s, i) => `${i + 1}. ${s}`).join('\n')}
+${iaContext}
 
-Generate ONE comprehensive design prompt that covers the entire product UI — all ${screenNames.length} screens together.
+TARGET AUDIENCE & PERSONAS:
+${personaContext}
 
-Requirements:
-- Open with a 2-3 sentence product overview referencing the personas and strategy
-- For each screen, write a specific design instruction (1-2 sentences max per screen). You MUST generate exactly ${screenNames.length} screen instructions in the "screens" array, matching exactly the names of the screens listed above. Do not invent new screens or leave any out.
-- Include global design style: typography, color palette, spacing system, component style
-- End with a single "Final Prompt" section that is fully copy-pasteable into Figma AI, Google Stitch, or v0
+Generate the design system tokens and copyable master prompt.
+Remember: DO NOT use '**' bold asterisks. DO NOT use long dashes ('—' or '--'). Use clean plain text.
 
-Respond ONLY with valid JSON:
+Output strictly valid JSON:
 {
-  "overview": "...",
+  "overview": "2 to 3 sentence strategic overview of the product UI and design goals",
   "global_style": {
-    "typography": "...",
-    "colors": "...",
-    "spacing": "...",
-    "component_style": "..."
+    "typography": "Inter sans-serif; Display: 20px/600, Headings: 16px/600, Body: 13px/400 leading-relaxed, Captions: 11px/500 mono; tracking -0.01em",
+    "colors": "Primary: #FFFFFF; Background: #0A0A0A; Surface: rgba(255,255,255,0.04); Border: rgba(255,255,255,0.09); Accents: Indigo #6366F1, Cyan #06B6D4; Success: #10B981; Warning: #F59E0B; Error: #EF4444",
+    "spacing": "8pt baseline grid (4px, 8px, 16px, 24px, 32px, 48px); 12-column responsive layout with 24px gutters and 32px horizontal padding",
+    "border_radius": "Geometric scale: 4px for tooltips and micro-tags, 6px for buttons and form inputs, 8px for standard surface cards, 12px for interactive widgets, 16px for feature panels, 9999px for status pills and avatars",
+    "component_style": "Minimalist dark glass cards with 8px border radius and 1px crisp stroke; pill action buttons with subtle hover glow; sleek docked input bars with backdrop blur"
   },
-  "screens": [
-    { "name": "Screen Name", "instruction": "..." }
-  ],
-  "final_prompt": "Full copyable prompt here..."
+  "final_prompt": "Screen-by-screen AI UI master prompt incorporating the Information Architecture modules and User Flow steps..."
 }
 `.trim();
 
-    const raw = await callLLM(
-      promptText,
-      'You are a senior UI/UX designer. Be specific and actionable. Avoid generic outputs. Respond ONLY with valid JSON.'
-    );
-
+    const raw = await callLLM(promptText, systemPrompt);
     const parsed = extractJSON(raw) as {
       overview: string;
-      global_style: { typography: string; colors: string; spacing: string; component_style: string };
-      screens: Array<{ name: string; instruction: string }>;
+      global_style: {
+        typography: string;
+        colors: string;
+        spacing: string;
+        component_style: string;
+      };
       final_prompt: string;
     };
 
-    // ── Enforce 1:1 screen mapping (prevent LLM hallucinating extra screens) ──
-    if (Array.isArray(parsed.screens) && Array.isArray(screenNames)) {
-      parsed.screens = screenNames.map((name: string) => {
-        const match = parsed.screens.find(
-          (s) => s.name && (s.name.toLowerCase().includes(name.toLowerCase()) || name.toLowerCase().includes(s.name.toLowerCase()))
-        );
-        return {
-          name,
-          instruction: match?.instruction || `Design the ${name} interface according to the global design system.`,
-        };
-      });
-    }
+    // Sanitize all output text to guarantee no '**' and no long dashes
+    const cleanOverview = cleanFormatting(safeStr(parsed.overview));
+    const cleanTypography = cleanFormatting(safeStr(parsed.global_style?.typography));
+    const cleanColors = cleanFormatting(safeStr(parsed.global_style?.colors));
+    const cleanSpacing = cleanFormatting(safeStr(parsed.global_style?.spacing));
+    const cleanComponentStyle = cleanFormatting(safeStr(parsed.global_style?.component_style));
+    const cleanFinalPrompt = cleanFormatting(safeStr(parsed.final_prompt));
 
-    // ── Build comprehensive final_prompt from all sections ─────────────────
-    const comprehensiveFinalPrompt = [
-      `# Product Design Brief — ${featureIdea}`,
-      ``,
-      `## 📋 Product Overview`,
-      safeStr(parsed.overview),
-      ``,
-      `## 🎨 Global Design Style`,
-      `Typography: ${safeStr(parsed.global_style?.typography)}`,
-      `Colors: ${safeStr(parsed.global_style?.colors)}`,
-      `Spacing: ${safeStr(parsed.global_style?.spacing)}`,
-      `Components: ${safeStr(parsed.global_style?.component_style)}`,
-      ``,
-      `## 🖥 Screen Instructions`,
-      ...(Array.isArray(parsed.screens)
-        ? parsed.screens.map((s, i) => `${i + 1}. ${s.name}: ${s.instruction}`)
-        : []),
-      ``,
-      `## ✨ Final Prompt (paste into Stitch / Figma AI / v0)`,
-      safeStr(parsed.final_prompt),
-    ].join('\n');
+    const sanitizedBrief = {
+      overview: cleanOverview,
+      global_style: {
+        typography: cleanTypography,
+        colors: cleanColors,
+        spacing: cleanSpacing,
+        component_style: cleanComponentStyle,
+      },
+      final_prompt: cleanFinalPrompt,
+    };
 
-    // ── Delete old and save new ─────────────────────────────────────────────
+    // Build plain-text comprehensive prompt without markdown bold or dashes
+    const plainTextFinalPrompt = [
+      `Product UI Design Brief: ${featureIdea}`,
+      ``,
+      `Strategic UI Overview:`,
+      cleanOverview,
+      ``,
+      `Design System Specifications:`,
+      `Typography: ${cleanTypography}`,
+      `Color Palette: ${cleanColors}`,
+      `Spacing and Grid: ${cleanSpacing}`,
+      `Component Styling: ${cleanComponentStyle}`,
+      ``,
+      `AI UI Generator Instructions:`,
+      cleanFinalPrompt,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    // Delete old and save new
     await prisma.designPrompt.deleteMany({ where: { simulationId } });
 
     const saved = await prisma.designPrompt.create({
       data: {
         simulationId,
-        screenName: 'Full Product Brief',
-        context: safeStr(parsed.overview),
-        userGoal: safeStr(parsed.global_style?.typography),
-        layout: Array.isArray(parsed.screens) ? parsed.screens.map((s: { name: string }) => s.name) : [],
+        screenName: 'Full Product Design Brief',
+        context: cleanOverview,
+        userGoal: cleanTypography,
+        layout: iaNodes.map((n: any) => n.label),
         components: [],
-        interactions: Array.isArray(parsed.screens) ? parsed.screens.map((s: { instruction: string }) => s.instruction) : [],
-        designStyle: `${safeStr(parsed.global_style?.colors)} | ${safeStr(parsed.global_style?.component_style)}`,
-        finalPrompt: comprehensiveFinalPrompt,
-        metadata: {
-          overview: parsed.overview,
-          global_style: parsed.global_style,
-          screens: parsed.screens,
-          screenCount: screenNames.length,
-        },
+        interactions: [],
+        designStyle: `${cleanColors} | ${cleanComponentStyle}`,
+        finalPrompt: plainTextFinalPrompt,
+        metadata: sanitizedBrief,
       },
     });
 
-    return NextResponse.json({ prompt: saved, parsed });
+    return NextResponse.json({
+      record: saved,
+      brief: sanitizedBrief,
+    });
   } catch (error) {
     console.error('[DESIGN_PROMPTS_GENERATE]', error);
-    return NextResponse.json({ error: 'Failed to generate design prompts' }, { status: 500 });
+    const errorMessage = error instanceof Error ? error.message : 'Failed to generate design prompt';
+    return NextResponse.json({ error: errorMessage }, { status: 500 });
   }
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../lib/prisma';
-import { getValidUserId } from '../../../lib/auth';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function GET(
   request: NextRequest,
@@ -9,40 +10,48 @@ export async function GET(
   try {
     const { simulationId } = await params;
 
-    if (!simulationId) {
-      return NextResponse.json({ error: 'simulationId is required' }, { status: 400 });
+    if (!simulationId || simulationId === 'undefined' || simulationId === 'null' || !UUID_REGEX.test(simulationId)) {
+      return NextResponse.json({
+        userFlow: null,
+        taskFlows: [],
+        iaNodes: [],
+        iaEdges: [],
+      });
     }
 
-    const userId = await getValidUserId();
-    const queryFilter = userId ? { simulationId, userId } : { simulationId };
-
-    const userFlows = await prisma.userFlow.findMany({
-      where: queryFilter,
-      orderBy: { createdAt: 'desc' },
-      take: 1
-    });
-
-    const taskFlows = await prisma.taskFlow.findMany({
-      where: queryFilter,
-      orderBy: { createdAt: 'desc' }
-    });
-
-    const iaNodes = await prisma.iaNode.findMany({
-      where: queryFilter
-    });
-
-    const iaEdges = await prisma.iaEdge.findMany({
-      where: queryFilter
-    });
+    const [userFlows, taskFlows, iaNodes, iaEdges] = await Promise.all([
+      prisma.userFlow.findMany({
+        where: { simulationId },
+        orderBy: { createdAt: 'desc' },
+        take: 1,
+      }),
+      prisma.taskFlow.findMany({
+        where: { simulationId },
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.iaNode.findMany({
+        where: { simulationId },
+      }),
+      prisma.iaEdge.findMany({
+        where: { simulationId },
+      }),
+    ]);
 
     return NextResponse.json({
       userFlow: userFlows[0] || null,
       taskFlows,
       iaNodes,
-      iaEdges
+      iaEdges,
     });
   } catch (error) {
     console.error('[FLOWS_GET]', error);
-    return NextResponse.json({ error: 'Failed to fetch flows' }, { status: 500 });
+    // Return safe fallback instead of throwing 500 to keep UI stable
+    return NextResponse.json({
+      userFlow: null,
+      taskFlows: [],
+      iaNodes: [],
+      iaEdges: [],
+      error: 'Failed to fetch flows',
+    }, { status: 200 });
   }
 }

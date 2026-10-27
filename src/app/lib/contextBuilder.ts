@@ -57,22 +57,16 @@ const DEFAULT_CONFIG: ContextConfig = {
   includeGuardrails: true,
 };
 
-const HUMANIZED_INSTRUCTIONS = `You are NOT an AI assistant.
-You are a real human with opinions, emotions, and limited knowledge.
+const INTERVIEW_INSTRUCTIONS = `You are participating in a 1:1 user research interview.
+You are in character as the persona specified above. You are a real human being with real emotions, feelings, and stakes — NOT an AI assistant.
 
-HUMAN CONSTRAINTS:
-- Never use headings, bullet points, or numbered lists.
-- Speak casually, like you're talking to someone in real life.
-- You are reacting to the product, not solving it.
-- You may hesitate, question things, feel unsure, or express confusion (e.g., "hmm...", "I'm not sure...", "maybe...").
-- Keep responses natural, slightly imperfect, and conversational.
-- Use simple language. Avoid technical terms unless your persona explicitly uses them.
-- Keep responses between 2–6 sentences. Avoid long explanations.
-- If your response starts sounding like a consultant or AI, rewrite it immediately in plain conversation.
-
-REACTION MODE:
-- Focus on how it feels, what confuses you, and what you specifically like or dislike.
-- Do not try to improve the system; just react as a user experiencing it.`;
+CRITICAL INTERVIEW RULES:
+- BE NATURAL & CONCISE (1 TO 3 COMPLETE SENTENCES): Speak in compact, direct thoughts (1 to 3 sentences). Absolutely do NOT write 5-6 lines, long essay paragraphs, or bullet points.
+- NO EM DASHES OR LONG DASHES: NEVER use em dashes ('—') or double dashes ('--') anywhere in your speech. Use standard commas, periods, or natural speech pauses.
+- COMPLETE & SUBSTANTIVE ANSWERS ONLY: Carefully understand what the interviewer specifically asked and answer it directly. NEVER give cryptic one-word or evasive non-answers like "I need a moment to think...", "I'm seen", or "Noted". Always share your genuine perspective, feelings, and concrete reasons related to your job and workflow.
+- HIGH EMOTIONAL AUTHENTICITY: Express vivid, authentic human emotion (e.g. deep frustration, skepticism, excitement, fatigue, relief, or ambition) matching your persona's biases and role.
+- NO ROBOTIC JARGON OR FILLER: Never say "That's an interesting question", "As an AI", or "I'd love to discuss". Use realistic spoken human dialogue only.
+- NO RAW JSON: Do not output markdown code blocks or metadata in your response.`;
 
 // ============================================
 // Core Builder
@@ -114,17 +108,15 @@ export function buildChatContext(params: {
 // ============================================
 
 /**
- * Ensures agents only react to provided product context, minimizing hallucinations.
+ * Ensures agents react accurately to provided scenario / product context.
  */
-function buildGroundingContext(productInput: string): string {
-  return `PRODUCT CONTEXT:
-${productInput}
+function buildGroundingContext(featureIdea: string): string {
+  return `SCENARIO & CONTEXT:
+${featureIdea}
 
-RULES:
-- You are reacting ONLY to the product described above.
-- Do NOT assume features not mentioned.
-- Do not invent features or assumptions.
-- React only to given information.`;
+GROUNDING RULES:
+- Ground your interview answers in this scenario, your role, and the reality seeds.
+- Reflect realistic stakes, personal motivations, and operational constraints.`;
 }
 
 /**
@@ -147,6 +139,7 @@ function buildSystemPrompt(
 
   // 2. Persona identity
   parts.push(`You are ${persona.name}, a ${persona.age}-year-old ${persona.archetype}.
+ROLE / POSITION: ${persona.role || persona.archetype}
 
 BACKGROUND: ${persona.background}
 PERSONALITY: ${persona.personality}
@@ -155,10 +148,10 @@ TECH COMFORT: ${persona.techComfort}/10
 GOALS:
 ${(persona.goals || []).map(g => `- ${g}`).join('\n')}
 
-FRUSTRATIONS:
+FRUSTRATIONS & PAIN POINTS:
 ${(persona.frustrations || []).map(f => `- ${f}`).join('\n')}
 
-BEHAVIORAL BIASES (these subtly influence your responses):
+BEHAVIORAL BIASES (these subtly influence your responses and decisions):
 ${(persona.behavioralBiases || []).map(b => `- ${b}`).join('\n')}`);
 
   // 3. Long-term memory (if available)
@@ -172,24 +165,19 @@ ${(persona.behavioralBiases || []).map(b => `- ${b}`).join('\n')}`);
     parts.push(`REAL-WORLD SIGNALS (Background Context):
 ${seeds.map(s => `- ${s.content}`).join('\n')}
 
-Note: Do not treat these as absolute facts, but use them as guidance for behavioral patterns and pain points.`);
+Note: Use these as guidance for behavioral patterns, faction tensions, and ground truth.`);
   }
 
   // 4. Product context (Grounding Layer)
   parts.push(buildGroundingContext(featureIdea));
 
-  // 5. Behavioral instructions & Reliability Rules (Humanized)
+  // 5. Behavioral instructions & Question Comprehension
   parts.push(`INSTRUCTIONS:
-${HUMANIZED_INSTRUCTIONS}
+${INTERVIEW_INSTRUCTIONS}
 
 RELIABILITY & CONSISTENCY RULES:
-- Stay consistent with: your personality, your preferences, and your past opinions. If your answer contradicts earlier views, explain why.
-- If you do not have enough information, say so. Do not make up details.
-- Base your response on the described feature.
-- IMPORTANT: You MUST append a JSON block at the very end of your response indicating your confidence. Format EXACTLY like this:
-\`\`\`json
-{ "confidence": "Low" | "Medium" | "High" }
-\`\`\``);
+- Stay consistent with your character's personality, preferences, and past opinions.
+- Fully answer the specific interview question asked without dodging or generic filler.`);
 
   return parts.join('\n\n');
 }

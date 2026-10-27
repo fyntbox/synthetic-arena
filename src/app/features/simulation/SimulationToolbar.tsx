@@ -34,6 +34,7 @@ interface SimulationToolbarProps {
   featureIdea: string;
   currentAgentCount: number;
   totalAgentCount: number;
+  isDirectData?: boolean;
 }
 
 /** Mode configuration with icons and descriptions */
@@ -103,13 +104,19 @@ const MODES: Array<{
 export function SimulationToolbarTabs({
   mode,
   onModeChange,
+  isDirectData = false,
 }: {
   mode: SimulationMode;
   onModeChange: (mode: SimulationMode) => void;
+  isDirectData?: boolean;
 }) {
+  const visibleModes = isDirectData
+    ? MODES.filter((m) => m.id !== "graph" && m.id !== "solo-chat")
+    : MODES;
+
   return (
-    <div className="tabs-scroll bg-(--color-surface) rounded-[6px] p-1 border border-(--color-border) relative w-full">
-      {MODES.map((m) => (
+    <div className="tabs-scroll bg-(--color-surface) rounded-[6px] p-1 border border-(--color-border) relative w-fit max-w-full">
+      {visibleModes.map((m) => (
         <button
           key={m.id}
           onClick={() => onModeChange(m.id)}
@@ -145,6 +152,7 @@ export function SimulationToolbar({
   featureIdea,
   currentAgentCount,
   totalAgentCount,
+  isDirectData = false,
 }: SimulationToolbarProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 sm:py-3 border-b border-(--color-border) bg-(--color-bg)">
@@ -165,19 +173,27 @@ export function SimulationToolbar({
       </div>
 
       {/* Right: Simulation active badge */}
-      <p className="text-[11px] sm:text-[12px] text-(--color-text-muted) font-medium flex items-center gap-1.5 sm:gap-2 bg-(--color-surface) px-2.5 sm:px-3 py-1.5 rounded-full border border-(--color-border) shrink-0">
-        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-        <span className="hidden sm:inline">Simulation Active •{" "}</span>
-        <span
-          className={
-            currentAgentCount < totalAgentCount
-              ? "text-(--color-primary) font-semibold"
-              : "font-semibold text-(--color-text)"
-          }
-        >
-          {currentAgentCount}/{totalAgentCount} Agents
-        </span>
-      </p>
+      {isDirectData ? (
+        <p className="text-[11px] sm:text-[12px] text-(--color-text-muted) font-medium flex items-center gap-1.5 sm:gap-2 bg-(--color-surface) px-2.5 sm:px-3 py-1.5 rounded-full border border-(--color-border) shrink-0">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="hidden sm:inline">Research Active • </span>
+          <span className="font-semibold text-(--color-primary)">Direct Document Mode</span>
+        </p>
+      ) : (
+        <p className="text-[11px] sm:text-[12px] text-(--color-text-muted) font-medium flex items-center gap-1.5 sm:gap-2 bg-(--color-surface) px-2.5 sm:px-3 py-1.5 rounded-full border border-(--color-border) shrink-0">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="hidden sm:inline">Simulation Active •{" "}</span>
+          <span
+            className={
+              currentAgentCount < totalAgentCount
+                ? "text-(--color-primary) font-semibold"
+                : "font-semibold text-(--color-text)"
+            }
+          >
+            {currentAgentCount}/{totalAgentCount} Agents
+          </span>
+        </p>
+      )}
     </div>
   );
 }

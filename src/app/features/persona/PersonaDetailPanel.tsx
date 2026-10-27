@@ -204,15 +204,6 @@ export function PersonaDetailPanel({
                   </span>
                 ))}
               </div>
-              {onGenerateMap && (
-                <button
-                  onClick={() => onGenerateMap(persona.id)}
-                  className="btn-experience-primary px-4 py-2 text-[13px]"
-                >
-                  <Brain className="w-3.5 h-3.5" />
-                  <span>Generate Map</span>
-                </button>
-              )}
             </div>
           )}
 

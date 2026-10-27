@@ -16,10 +16,7 @@ import {
   RefreshCw,
   BookOpen,
   Layers,
-  Star,
   FileBarChart,
-  Download,
-  Share2,
 } from "lucide-react";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -233,8 +230,8 @@ export function StrategyModulePanel({
   const businessGoals = strategy.goals.filter((g) => g.type === "business");
 
   return (
-    <div className="flex-1 overflow-y-auto p-6 h-full scrollbar-thin animate-fadeIn">
-      <div className=" space-y-6 pb-20">
+    <div className="w-full h-full overflow-y-auto scrollbar-thin font-sans animate-fadeIn">
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 pb-20">
         {/* ─── Header ─────────────────────────────────────────────────── */}
         <div className="flex items-center justify-between mb-6">
           <div>
@@ -251,18 +248,10 @@ export function StrategyModulePanel({
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="flex bg-(--color-bg) border border-(--color-border) rounded-lg p-1">
-              <button className="p-1.5 hover:bg-(--color-surface) rounded-md text-(--color-text-muted) transition-colors">
-                <Download className="w-4 h-4" />
-              </button>
-              <button className="p-1.5 hover:bg-(--color-surface) rounded-md text-(--color-text-muted) transition-colors">
-                <Share2 className="w-4 h-4" />
-              </button>
-            </div>
             <button
               onClick={handleGenerate}
               disabled={generating}
-              className="flex items-center gap-2 px-4 py-2 bg-(--color-bg) border border-(--color-border) rounded-lg hover:bg-(--color-surface) transition-all text-[13px] font-semibold text-(--color-text)"
+              className="flex items-center gap-2 px-4 py-2 bg-(--color-bg) border border-(--color-border) rounded-lg hover:bg-(--color-surface) transition-all text-[13px] font-semibold text-(--color-text) cursor-pointer"
             >
               {generating ? (
                 <LoadingSpinner size="sm" />
@@ -298,8 +287,8 @@ export function StrategyModulePanel({
           </div>
         </GlassCard>
 
-        {/* ─── Row 1: Goals & Opportunities (4 Columns) ────────────────── */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* ─── Row 1: User Goals & Business Goals in One Row ───────────── */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <GlassCard className="p-6 border-(--color-border) bg-(--color-card-bg)">
             <SectionHeader
               icon={<Target className="w-4 h-4" />}
@@ -310,16 +299,17 @@ export function StrategyModulePanel({
               {userGoals.map((goal, i) => (
                 <li
                   key={goal.id}
-                  className="flex items-start gap-3 text-[13px] text-(--color-text-secondary) "
+                  className="flex items-start gap-3 text-[13px] text-(--color-text-secondary)"
                 >
                   <span className="shrink-0 w-5 h-5 rounded-full bg-teal-500/10 border border-teal-500/20 flex items-center justify-center text-[13px] font-semibold text-teal-500 mt-0.5">
                     {i + 1}
                   </span>
-                  {goal.content}
+                  <span>{goal.content}</span>
                 </li>
               ))}
             </ul>
           </GlassCard>
+
           <GlassCard className="p-6 border-(--color-border) bg-(--color-card-bg)">
             <SectionHeader
               icon={<Briefcase className="w-4 h-4" />}
@@ -330,37 +320,39 @@ export function StrategyModulePanel({
               {businessGoals.map((goal, i) => (
                 <li
                   key={goal.id}
-                  className="flex items-start gap-3 text-[13px] text-(--color-text-secondary) "
+                  className="flex items-start gap-3 text-[13px] text-(--color-text-secondary)"
                 >
                   <span className="shrink-0 w-5 h-5 rounded-full bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-[13px] font-semibold text-indigo-500 mt-0.5">
                     {i + 1}
                   </span>
-                  {goal.content}
+                  <span>{goal.content}</span>
                 </li>
               ))}
             </ul>
           </GlassCard>
-          <GlassCard className="p-6 border-(--color-border) bg-(--color-card-bg) lg:col-span-2">
-            <SectionHeader
-              icon={<TrendingUp className="w-4 h-4" />}
-              label="Opportunities"
-              accent="text-amber-400"
-            />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {strategy.opportunities.map((opp) => (
-                <div
-                  key={opp.id}
-                  className="flex items-start gap-3 p-3 rounded-[6px] bg-(--color-surface) border border-(--color-border)"
-                >
-                  <ChevronRight className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
-                  <p className="text-[13px] text-(--color-text-secondary) ">
-                    {opp.content}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </GlassCard>
         </div>
+
+        {/* ─── Row 2: Opportunities Below Goals ────────────────────────── */}
+        <GlassCard className="p-6 border-(--color-border) bg-(--color-card-bg)">
+          <SectionHeader
+            icon={<TrendingUp className="w-4 h-4" />}
+            label="Opportunities"
+            accent="text-amber-400"
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {strategy.opportunities.map((opp) => (
+              <div
+                key={opp.id}
+                className="flex items-start gap-3 p-4 rounded-[6px] bg-(--color-surface) border border-(--color-border) hover:border-(--color-primary)/20 transition-colors"
+              >
+                <ChevronRight className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <p className="text-[13px] text-(--color-text-secondary) leading-relaxed">
+                  {opp.content}
+                </p>
+              </div>
+            ))}
+          </div>
+        </GlassCard>
 
         {/* ─── Row 2: Solution Ideas ──────────────────────────────────── */}
         <div>
@@ -380,7 +372,7 @@ export function StrategyModulePanel({
                 className="p-6 border-(--color-border) bg-(--color-card-bg) flex flex-col gap-4"
               >
                 <div className="flex items-start justify-between">
-                  <div className="flex items-start gap-4">
+                  <div className="flex items-center gap-4">
                     <span className="shrink-0 w-8 h-8 rounded-lg bg-(--color-primary)/10 border border-(--color-primary)/20 flex items-center justify-center text-[13px] font-semibold text-(--color-primary)">
                       {String(i + 1).padStart(2, "0")}
                     </span>

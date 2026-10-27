@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { LoadingSpinner } from "../../components/ui/LoadingSpinner";
 import { useSimulation } from "../../hooks/useSimulation";
+import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 
 interface SyntheticUserPanelProps {
   personas: Persona[];
@@ -31,6 +32,9 @@ export function SyntheticUserPanel({
   isGeneratingPersona,
 }: SyntheticUserPanelProps) {
   const [selectedPersona, setSelectedPersona] = React.useState<Persona | null>(
+    null,
+  );
+  const [personaToDelete, setPersonaToDelete] = React.useState<Persona | null>(
     null,
   );
 
@@ -56,8 +60,9 @@ export function SyntheticUserPanel({
   }
 
   return (
-    <div className="p-6 h-full overflow-y-auto scrollbar-thin bg-(--color-bg) ">
-      {synthesizedPersonas.length === 0 ? (
+    <div className="w-full h-full overflow-y-auto scrollbar-thin bg-(--color-bg) font-sans">
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+        {synthesizedPersonas.length === 0 ? (
         /* Empty State */
         <div className="flex-1 flex flex-col items-center justify-center py-32 h-full animate-fadeIn">
           <div className="w-24 h-24 rounded-[6px] flex items-center justify-center mb-6 bg-(--color-surface) border border-(--color-border)">
@@ -105,7 +110,7 @@ export function SyntheticUserPanel({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4 gap-6 pb-20">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-3 gap-6 pb-20">
             {synthesizedPersonas.map((persona) => (
               <GlassCard
                 key={persona.id}
@@ -117,15 +122,10 @@ export function SyntheticUserPanel({
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (
-                          confirm(
-                            "Are you sure you want to delete this persona?",
-                          )
-                        ) {
-                          deletePersona(persona.id);
-                        }
+                        setPersonaToDelete(persona);
                       }}
-                      className="p-1 rounded bg-red-500/10 text-red-500 hover:bg-red-500/20 opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="p-1 rounded bg-red-500/10 text-red-500 hover:bg-red-500/20 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      title="Delete Persona"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -192,6 +192,7 @@ export function SyntheticUserPanel({
           </div>
         </>
       )}
+      </div>
 
       {/* ===================== PERSONA DETAIL MODAL ===================== */}
       {selectedPersona && (
@@ -289,6 +290,24 @@ export function SyntheticUserPanel({
           </GlassCard>
         </div>
       )}
+
+      {/* Delete Persona Confirmation Modal */}
+      <ConfirmDialog
+        isOpen={!!personaToDelete}
+        title="Delete Synthesized Persona"
+        description={`Are you sure you want to delete "${personaToDelete?.name}" (${personaToDelete?.archetype})? This archetype will be permanently removed from your population.`}
+        confirmText="Delete Persona"
+        onConfirm={() => {
+          if (personaToDelete) {
+            deletePersona(personaToDelete.id);
+            setPersonaToDelete(null);
+            if (selectedPersona?.id === personaToDelete.id) {
+              setSelectedPersona(null);
+            }
+          }
+        }}
+        onClose={() => setPersonaToDelete(null)}
+      />
     </div>
   );
 }

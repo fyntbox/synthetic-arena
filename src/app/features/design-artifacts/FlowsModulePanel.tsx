@@ -32,122 +32,129 @@ interface FlowsModulePanelProps {
 
 // Custom Node matching the design in the reference image
 const FlowChartNode = React.memo(({ data }: { data: any }) => {
-  const { label, shape, color, number } = data;
+  const { label, shape, color } = data;
 
-  let bgClass = "bg-teal-400";
-  if (color === "pink") bgClass = "bg-pink-400";
-  if (color === "purple") bgClass = "bg-indigo-400";
-  if (color === "cyan") bgClass = "bg-cyan-400";
-  if (color === "green") bgClass = "bg-emerald-400";
-
-  // Badge color based on image (dark blue / indigo)
-  const badgeClass = "bg-indigo-900 text-white";
-
-  // Render diamond
+  // Render Decision Node (Shape: Diamond)
   if (shape === "diamond") {
     return (
-      <div className="relative flex items-center justify-center w-36 h-36">
-        <div
-          className={`absolute inset-0 ${bgClass} transform rotate-45 rounded-sm`}
-        />
-        <div className="relative z-10 text-center text-white font-semibold text-[13px] px-6 max-w-[120px] break-words">
-          {label}
+      <div className="relative group">
+        <div className="relative min-w-[270px] max-w-[320px] px-5 py-4 rounded-2xl border-2 border-indigo-400/90 bg-indigo-950/90 shadow-xl text-center backdrop-blur-md transition-all hover:border-indigo-300 hover:shadow-indigo-500/20">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 font-mono text-[10px] uppercase tracking-wider mb-2 font-bold">
+            <span className="w-2 h-2 rotate-45 bg-indigo-400 inline-block shrink-0" />
+            Decision Point
+          </div>
+          <p className="text-[13px] font-semibold text-white leading-relaxed break-words">
+            {label}
+          </p>
         </div>
         <Handle
           type="target"
           position={Position.Top}
-          className="opacity-0 w-1 h-1"
+          className="opacity-0 w-2 h-2"
           id="top"
         />
         <Handle
           type="source"
           position={Position.Bottom}
-          className="opacity-0 w-1 h-1"
+          className="opacity-0 w-2 h-2"
           id="bottom"
         />
         <Handle
           type="source"
           position={Position.Right}
-          className="opacity-0 w-1 h-1"
+          className="opacity-0 w-2 h-2"
           id="right"
         />
         <Handle
           type="target"
           position={Position.Left}
-          className="opacity-0 w-1 h-1"
+          className="opacity-0 w-2 h-2"
           id="left"
         />
       </div>
     );
   }
 
-  // Render rounded pill
+  // Render Rounded Pill (Start / End / Fallback)
   if (shape === "rounded") {
+    const isFallback = color === "pink";
     return (
-      <div className="relative">
+      <div className="relative group">
         <div
-          className={`px-6 py-4 rounded-full ${bgClass} text-white font-semibold text-[13px] text-center min-w-[160px] max-w-[200px]`}
+          className={`px-6 py-4 rounded-full font-semibold text-[13px] text-center min-w-[230px] max-w-[290px] shadow-lg leading-snug break-words transition-all ${
+            isFallback
+              ? "bg-rose-500/20 border-2 border-rose-500 text-rose-200 hover:border-rose-400"
+              : "bg-emerald-500/20 border-2 border-emerald-500 text-emerald-200 hover:border-emerald-400"
+          }`}
         >
           {label}
         </div>
         <Handle
           type="target"
           position={Position.Top}
-          className="opacity-0 w-1 h-1"
+          className="opacity-0 w-2 h-2"
           id="top"
         />
         <Handle
           type="source"
           position={Position.Bottom}
-          className="opacity-0 w-1 h-1"
+          className="opacity-0 w-2 h-2"
           id="bottom"
         />
         <Handle
           type="source"
           position={Position.Right}
-          className="opacity-0 w-1 h-1"
+          className="opacity-0 w-2 h-2"
           id="right"
         />
         <Handle
           type="target"
           position={Position.Left}
-          className="opacity-0 w-1 h-1"
+          className="opacity-0 w-2 h-2"
           id="left"
         />
       </div>
     );
   }
 
-  // Render default rectangle
+  // Render Default Rectangle (Journey Action Step)
+  let rectBg = "bg-teal-500/15 border-teal-400 text-teal-100";
+  if (color === "cyan") rectBg = "bg-cyan-500/15 border-cyan-400 text-cyan-100";
+  if (color === "green") rectBg = "bg-emerald-500/15 border-emerald-400 text-emerald-100";
+  if (color === "purple") rectBg = "bg-indigo-500/15 border-indigo-400 text-indigo-100";
+
   return (
-    <div className="relative">
+    <div className="relative group">
       <div
-        className={`px-6 py-4 rounded-md ${bgClass} text-white font-semibold text-[13px] text-center min-w-[160px] max-w-[200px]`}
+        className={`px-5 py-4 rounded-xl border-2 ${rectBg} font-semibold text-[13px] text-center min-w-[250px] max-w-[300px] shadow-lg leading-relaxed break-words backdrop-blur-md transition-all hover:scale-[1.02]`}
       >
+        <span className="text-[10px] font-mono uppercase tracking-wider opacity-60 block mb-1">
+          Journey Step
+        </span>
         {label}
       </div>
       <Handle
         type="target"
         position={Position.Top}
-        className="opacity-0 w-1 h-1"
+        className="opacity-0 w-2 h-2"
         id="top"
       />
       <Handle
         type="source"
         position={Position.Bottom}
-        className="opacity-0 w-1 h-1"
+        className="opacity-0 w-2 h-2"
         id="bottom"
       />
       <Handle
         type="source"
         position={Position.Right}
-        className="opacity-0 w-1 h-1"
+        className="opacity-0 w-2 h-2"
         id="right"
       />
       <Handle
         type="target"
         position={Position.Left}
-        className="opacity-0 w-1 h-1"
+        className="opacity-0 w-2 h-2"
         id="left"
       />
     </div>
@@ -204,7 +211,7 @@ function buildGraph(steps: string[], prefix: string) {
     nodes.push({
       id: `${prefix}-${i}`,
       type: "flowNode",
-      position: { x: i * 350 + 50, y: 300 }, // Horizontal spacing
+      position: { x: i * 420 + 50, y: 300 }, // Generous horizontal spacing
       data: { label: step, shape, color },
       draggable: true,
     });
@@ -224,7 +231,7 @@ function buildGraph(steps: string[], prefix: string) {
         label: prevStyle.shape === "diamond" ? "Yes" : undefined,
         labelStyle:
           prevStyle.shape === "diamond"
-            ? { fill: "#10b981", fontSize: 12, fontWeight: 700 }
+            ? { fill: "#10b981", fontSize: 12, fontWeight: 600 }
             : undefined, // Green Yes
         labelBgStyle:
           prevStyle.shape === "diamond"
@@ -240,8 +247,8 @@ function buildGraph(steps: string[], prefix: string) {
         nodes.push({
           id: noNodeId,
           type: "flowNode",
-          position: { x: (i - 1) * 350 + 50, y: 550 }, // Drop down below the diamond
-          data: { label: "Reject / End", shape: "rounded", color: "pink" },
+          position: { x: (i - 1) * 420 + 50, y: 540 }, // Drop down below the diamond
+          data: { label: "Manual Review / Fallback", shape: "rounded", color: "pink" },
           draggable: true,
         });
         edges.push({
@@ -252,7 +259,7 @@ function buildGraph(steps: string[], prefix: string) {
           targetHandle: "top",
           type: "smoothstep",
           label: "No",
-          labelStyle: { fill: "#ef4444", fontSize: 12, fontWeight: 700 }, // Red No
+          labelStyle: { fill: "#ef4444", fontSize: 12, fontWeight: 600 }, // Red No
           labelBgStyle: { fill: "var(--color-bg)", fillOpacity: 0.8 },
           markerEnd: { type: MarkerType.ArrowClosed, color: "#ef4444" },
           style: { stroke: "#ef4444", strokeWidth: 2 },
@@ -268,13 +275,13 @@ function buildGraph(steps: string[], prefix: string) {
     const lastStyle = getNodeStyle(lastStep, lastIndex);
 
     if (lastStyle.shape === "diamond") {
-      // Add a dummy "Yes" target
+      // Add a completion target
       const yesNodeId = `${prefix}-yes-${lastIndex}`;
       nodes.push({
         id: yesNodeId,
         type: "flowNode",
-        position: { x: (lastIndex + 1) * 350 + 50, y: 300 },
-        data: { label: "Success / Next", shape: "rounded", color: "pink" },
+        position: { x: (lastIndex + 1) * 420 + 50, y: 300 },
+        data: { label: "Workflow Complete / Value Realized", shape: "rounded", color: "pink" },
         draggable: true,
       });
       edges.push({
@@ -285,7 +292,7 @@ function buildGraph(steps: string[], prefix: string) {
         targetHandle: "left",
         type: "smoothstep",
         label: "Yes",
-        labelStyle: { fill: "#10b981", fontSize: 12, fontWeight: 700 },
+        labelStyle: { fill: "#10b981", fontSize: 12, fontWeight: 600 },
         labelBgStyle: { fill: "var(--color-bg)", fillOpacity: 0.8 },
         markerEnd: { type: MarkerType.ArrowClosed, color: "#9ca3af" },
         style: { stroke: "#9ca3af", strokeWidth: 2 },
@@ -308,7 +315,7 @@ function buildGraph(steps: string[], prefix: string) {
         targetHandle: "top",
         type: "smoothstep",
         label: "No",
-        labelStyle: { fill: "#ef4444", fontSize: 12, fontWeight: 700 },
+        labelStyle: { fill: "#ef4444", fontSize: 12, fontWeight: 600 },
         labelBgStyle: { fill: "var(--color-bg)", fillOpacity: 0.8 },
         markerEnd: { type: MarkerType.ArrowClosed, color: "#ef4444" },
         style: { stroke: "#ef4444", strokeWidth: 2 },
@@ -339,17 +346,26 @@ function FlowsModulePanelInner({ simulationId }: FlowsModulePanelProps) {
   const [error, setError] = useState<string | null>(null);
 
   async function fetchFlows() {
+    if (!simulationId || simulationId === "undefined" || simulationId === "null") {
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       const res = await fetch(`/api/flows/${simulationId}`);
-      if (!res.ok) throw new Error("Failed to fetch flows");
+      if (!res.ok) {
+        setUserFlow(null);
+        return;
+      }
       const data = await res.json();
       if (data && data.userFlow) {
         setUserFlow(data.userFlow);
+      } else {
+        setUserFlow(null);
       }
     } catch (err) {
-      console.error(err);
-      setError("Could not load user flows.");
+      console.warn("Failed to load user flows:", err);
+      setUserFlow(null);
     } finally {
       setLoading(false);
     }

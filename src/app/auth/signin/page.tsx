@@ -68,7 +68,7 @@ export default function SignInPage() {
     <div className="min-h-screen flex items-center justify-center bg-(--color-bg) p-6">
       <div className="w-full max-w-md bg-(--color-surface) rounded-2xl border border-(--color-border) p-8">
         <div className="text-center mb-8">
-          <h1 className="text-2xl font-semibold text-(--color-text) mb-2">
+          <h1 className="text-xl font-semibold text-(--color-text) mb-2">
             Welcome Back
           </h1>
           <p className="text-sm text-(--color-text-muted)">

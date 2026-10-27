@@ -7,8 +7,18 @@
  */
 
 import { FeatureInput, Persona, ChatMessage } from './types';
+import { getUserAIKey, getUserAIModel } from './clientAIKey';
 
 const API_BASE = '';
+
+function getAIHeaders(): Record<string, string> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const key = getUserAIKey();
+  if (key) headers['x-user-api-key'] = key;
+  const model = getUserAIModel();
+  if (model) headers['x-user-ai-model'] = model;
+  return headers;
+}
 
 // ============================================
 // Persona Generation
@@ -22,12 +32,24 @@ const API_BASE = '';
 export async function generatePersonas(
   featureInput: FeatureInput,
   count?: number,
-  sessionId?: string
+  sessionId?: string,
+  existingPersonas?: Array<{ name: string; archetype: string; role?: string }>
 ): Promise<{ personas: Persona[]; sessionId: string }> {
   const response = await fetch(`${API_BASE}/api/generate-personas`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...featureInput, count, sessionId }),
+    headers: getAIHeaders(),
+    body: JSON.stringify({
+      ...featureInput,
+      count,
+      sessionId,
+      realitySeeds: featureInput.realitySeeds,
+      seedContent: featureInput.realitySeeds?.[0] || undefined,
+      existingPersonas: existingPersonas?.map(p => ({
+        name: p.name,
+        archetype: p.archetype,
+        role: p.role
+      }))
+    }),
   });
 
   if (!response.ok) {
@@ -55,7 +77,7 @@ export async function sendChatMessage(
 ): Promise<string> {
   const response = await fetch(`${API_BASE}/api/chat`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: getAIHeaders(),
     body: JSON.stringify({
       persona,
       messages: messages.map(m => ({ role: m.role, content: m.content })),

@@ -35,12 +35,17 @@ export async function PATCH(
  * GET /api/simulation/[id]
  * Fetches a single simulation with agents
  */
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
+    if (!id || id === 'undefined' || id === 'null' || !UUID_REGEX.test(id)) {
+      return NextResponse.json({ error: 'Simulation not found' }, { status: 404 });
+    }
     const prisma = getPrisma();
     const simulation = await prisma.simulation.findUnique({
       where: { id },

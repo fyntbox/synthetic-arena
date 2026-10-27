@@ -69,6 +69,8 @@ export interface FeatureInput {
   pricing?: string; // pricing model or range
   agentCount?: number; // Number of agents to generate (default: 10)
   realitySeeds?: string[]; // Source context used to ground the simulation
+  isDirectData?: boolean; // Direct data upload mode
+  dataSource?: 'upload' | 'synthetic';
 }
 
 /** A single simulation session containing personas and conversation history */

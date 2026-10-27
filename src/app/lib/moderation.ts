@@ -320,6 +320,13 @@ export function moderateOutput(output: string): OutputModerationResult {
     }
   }
 
+  // Strip long dashes (em dash, en dash, double hyphens) per user requirement
+  if (/[\u2014\u2013]|--/.test(cleaned)) {
+    cleaned = cleaned.replace(/[\u2014\u2013]|--/g, ', ');
+    cleaned = cleaned.replace(/\s*,\s*,+/g, ', ').replace(/\s{2,}/g, ' ').trim();
+    modifications.push('Replaced long dashes with natural conversational punctuation');
+  }
+
   return {
     flagged: false,
     cleanedOutput: cleaned,

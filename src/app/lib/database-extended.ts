@@ -514,6 +514,20 @@ export async function trackAgentUsage(userId: string, simulationId: string, agen
   if (!isPrismaConfigured()) return null;
   try {
     const prisma = getPrisma();
+    
+    // Ensure guest user exists if tracking for guest
+    if (userId === '00000000-0000-0000-0000-000000000000') {
+      await prisma.user.upsert({
+        where: { id: userId },
+        update: {},
+        create: {
+          id: userId,
+          email: 'guest@example.com',
+          name: 'Guest User',
+        }
+      });
+    }
+
     return await prisma.usageTracking.create({
       data: {
         userId,

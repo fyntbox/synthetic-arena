@@ -16,18 +16,20 @@ import { ErrorBanner } from '../components/ui/ErrorBanner';
 import { Header } from '../components/ui/Header';
 
 export default function Home() {
- const {
- currentSimulation,
- pastSimulations,
- isLoading,
- isInitializing,
- error,
- createSimulation,
- loadSimulation,
- deleteSimulation,
- resetSimulation,
- targetAgentCount,
- } = useSimulation();
+  const {
+    currentSimulation,
+    pastSimulations,
+    isLoading,
+    isInitializing,
+    error,
+    createSimulation,
+    createDataDirectSimulation,
+    loadSimulation,
+    deleteSimulation,
+    resetSimulation,
+    targetAgentCount,
+    clearError,
+  } = useSimulation();
 
  if (isInitializing) {
  return (
@@ -49,26 +51,21 @@ export default function Home() {
  <main className="min-h-screen bg-mesh pt-16 pb-20">
  <Header />
  {/* Error banner */}
- {error && (
- <div className="fixed top-0 left-0 right-0 z-40">
- <ErrorBanner message={error} />
- </div>
- )}
+ {error && <ErrorBanner message={error} onDismiss={clearError} />}
 
  {/* Feature input form — the main landing experience */}
  <div className="relative z-10">
  <FeatureInputForm
  onSubmit={createSimulation}
+ onDataDirectSubmit={(data) => createDataDirectSimulation(data?.idea)}
  isLoading={isLoading}
  />
  </div>
 
  {/* Sub-divider for history */}
- {pastSimulations.length > 0 && (
- <div className="w-full max-w-7xl mx-auto px-4 mt-8">
- <div className="h-px w-full bg-linear-to-r from-transparent via-black/5 dark:via-white/5 to-transparent" />
- </div>
- )}
+ <div className="w-full max-w-7xl mx-auto px-4 mt-12 mb-2">
+            <div className="h-px w-full bg-linear-to-r from-transparent via-black/10 dark:via-white/10 to-transparent" />
+          </div>
 
  {/* History section — appears below the console */}
  <SimulationHistory 

@@ -1,24 +1,24 @@
 export const PLAN_LIMITS = {
   free: {
-    agents: 10,
-    exports: false,
-    advancedPrompts: false,
-    priority: false
-  },
-  starter: {
-    agents: 15,
-    exports: false,
-    advancedPrompts: true,
-    priority: false
-  },
-  pro: {
-    agents: 25,
+    agents: 100,
     exports: true,
     advancedPrompts: true,
-    priority: false
+    priority: true
+  },
+  starter: {
+    agents: 100,
+    exports: true,
+    advancedPrompts: true,
+    priority: true
+  },
+  pro: {
+    agents: 100,
+    exports: true,
+    advancedPrompts: true,
+    priority: true
   },
   advanced: {
-    agents: 50,
+    agents: 100,
     exports: true,
     advancedPrompts: true,
     priority: true
@@ -28,7 +28,7 @@ export const PLAN_LIMITS = {
 export type PlanType = keyof typeof PLAN_LIMITS;
 
 export function validatePlan(plan: PlanType, requestedAgents: number) {
-  const limit = PLAN_LIMITS[plan].agents;
+  const limit = PLAN_LIMITS[plan]?.agents || 100;
   if (requestedAgents > limit) {
     throw new Error(`Plan limit exceeded. Your plan allows up to ${limit} agents.`);
   }

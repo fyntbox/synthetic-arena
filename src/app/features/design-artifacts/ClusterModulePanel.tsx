@@ -21,12 +21,14 @@ interface ClusterModulePanelProps {
   simulationId: string;
   chatHistories: Record<string, any[]>;
   onGeneratePersona: (segment: Cluster) => void;
+  isDirectData?: boolean;
 }
 
 export function ClusterModulePanel({
   simulationId,
   chatHistories,
   onGeneratePersona,
+  isDirectData = false,
 }: ClusterModulePanelProps) {
   const [segments, setSegments] = useState<Cluster[]>([]);
   const [loading, setLoading] = useState(true);
@@ -39,7 +41,7 @@ export function ClusterModulePanel({
   const interviewedCount = Object.values(chatHistories || {}).filter(
     (history) => history.length >= 2,
   ).length;
-  const hasEnoughInterviews = interviewedCount >= 5;
+  const hasEnoughInterviews = isDirectData || interviewedCount >= 5;
 
   const loadSegments = React.useCallback(async () => {
     try {
@@ -154,30 +156,31 @@ export function ClusterModulePanel({
 
   if (selectedSegment) {
     return (
-      <div className="flex-1 overflow-y-auto p-6 h-full bg-transparent scrollbar-thin animate-fadeIn ">
-        <button
-          onClick={() => setSelectedSegmentId(null)}
-          className="flex items-center gap-2 text-[13px] font-semibold text-(--color-text-muted) hover:text-(--color-text) transition-colors mb-6"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Segments</span>
-        </button>
+      <div className="w-full h-full overflow-y-auto scrollbar-thin bg-transparent font-sans animate-fadeIn">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+          <button
+            onClick={() => setSelectedSegmentId(null)}
+            className="flex items-center gap-2 text-[13px] font-semibold text-(--color-text-muted) hover:text-(--color-text) transition-colors mb-6 cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Segments</span>
+          </button>
 
-        <div className=" space-y-6">
+          <div className="space-y-6">
           {/* Header */}
           <GlassCard className="p-8 border-(--color-border) bg-(--color-card-bg)">
-            <div className="flex items-start justify-between mb-4">
-              <div>
+            <div className="flex items-start justify-between gap-6 mb-4">
+              <div className="max-w-3xl lg:max-w-4xl">
                 <h2 className="text-xl font-semibold text-(--color-text) mb-2">
                   {selectedSegment.title}
                 </h2>
-                <p className="text-sm text-(--color-text-muted) ">
+                <p className="text-sm text-(--color-text-muted) leading-relaxed">
                   {selectedSegment.summary}
                 </p>
               </div>
-              <div className="flex items-center gap-1.5 px-3 py-1 rounded-full border bg-indigo-500/10 border-indigo-500/20 text-indigo-400">
-                <Users className="w-3 h-3" />
-                <span className="text-[13px] font-semibold">
+              <div className="shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border bg-indigo-500/10 border-indigo-500/20 text-indigo-400">
+                <Users className="w-3.5 h-3.5 shrink-0" />
+                <span className="text-[13px] font-semibold whitespace-nowrap">
                   {selectedSegment.size} Agents
                 </span>
               </div>
@@ -273,15 +276,17 @@ export function ClusterModulePanel({
           </div>
         </div>
       </div>
-    );
-  }
+    </div>
+  );
+}
 
   // List View
   return (
-    <div className="flex-1 overflow-y-auto p-6 h-full bg-transparent scrollbar-thin animate-fadeIn ">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-semibold text-(--color-text) flex items-center gap-2">
+    <div className="w-full h-full overflow-y-auto scrollbar-thin bg-transparent font-sans animate-fadeIn">
+      <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+        <div className="mb-6 flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-semibold text-(--color-text) flex items-center gap-2">
             User Segments
             <span className="flex items-center gap-1.5 text-[10px] font-medium px-2 py-0.5 bg-(--color-bg) rounded-full border border-(--color-border) text-(--color-text-muted)">
               <Search className="w-3 h-3 text-amber-500" /> Behavioral Clusters
@@ -350,6 +355,7 @@ export function ClusterModulePanel({
             </button>
           </GlassCard>
         ))}
+        </div>
       </div>
     </div>
   );

@@ -2,24 +2,29 @@
  * Root Layout - Wraps the entire application
  * 
  * Provides:
- * - Google Fonts (Inter) for modern typography
+ * - Self-hosted Inter for modern typography
  * - SimulationProvider for global state management
  * - SEO meta tags
  * - Dark theme class on html element
  */
 
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import localFont from 'next/font/local';
 import './globals.css';
 import { SimulationProvider } from './hooks/useSimulation';
 import { ThemeProvider } from './hooks/useTheme';
 
-// Load Inter font with Latin subset for optimal performance
-const inter = Inter({
- subsets: ['latin'],
+// Self-hosted Inter — next/font/google silently dropped to an Arial fallback
+// whenever the Google Fonts download failed, so the woff2 files live in app/fonts.
+// 400/500/600 only, on purpose: headings and titles never go heavier than semibold.
+const inter = localFont({
  display: 'swap',
  variable: '--font-inter',
- weight: ['400', '500', '600'],
+ src: [
+  { path: './fonts/inter-latin-400.woff2', weight: '400', style: 'normal' },
+  { path: './fonts/inter-latin-500.woff2', weight: '500', style: 'normal' },
+  { path: './fonts/inter-latin-600.woff2', weight: '600', style: 'normal' },
+ ],
 });
 
 // SEO metadata

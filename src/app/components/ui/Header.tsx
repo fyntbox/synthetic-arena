@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
-import { Sun, Moon } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { Sun, Moon, KeyRound } from "lucide-react";
 import { useTheme } from "../../hooks/useTheme";
+import { AIKeyModal } from "./AIKeyModal";
+import { getUserAIKey, initFetchKeyInterceptor } from "../../lib/clientAIKey";
 
 interface HeaderProps {
   children?: React.ReactNode;
@@ -11,15 +13,26 @@ interface HeaderProps {
 export function Header({ children }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [isAIModalOpen, setIsAIModalOpen] = useState(false);
+  const [hasCustomKey, setHasCustomKey] = useState(false);
 
   const isDark = theme === "dark";
+
+  useEffect(() => {
+    initFetchKeyInterceptor();
+    const checkKey = () => {
+      setHasCustomKey(Boolean(getUserAIKey()));
+    };
+    checkKey();
+    window.addEventListener("sa-ai-key-changed", checkKey);
+    return () => window.removeEventListener("sa-ai-key-changed", checkKey);
+  }, []);
 
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-50 h-16 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between ${
-          isDark ? "bg-(--color-header-bg)" : "bg-(--color-header-bg)"
-        }`}
+        className="fixed top-0 left-0 right-0 z-50 h-16 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between"
+        style={{ backgroundColor: "var(--color-bg)" }}
       >
         {/* Logo Area */}
         <div className="flex items-center gap-3 shrink-0">
@@ -49,7 +62,7 @@ export function Header({ children }: HeaderProps) {
         {children && (
           <>
             {/* Desktop tabs */}
-            <div className="hidden md:flex flex-1 items-center justify-center overflow-x-auto px-4">
+            <div className="hidden md:flex flex-1 min-w-0 items-center justify-center px-4">
               {children}
             </div>
 
@@ -73,8 +86,28 @@ export function Header({ children }: HeaderProps) {
         {/* If no children (non-sim pages), spacer */}
         {!children && <div className="flex-1" />}
 
-        {/* Theme Toggle Button (Outside Header Area) */}
-        <div className="flex items-center shrink-0">
+        {/* Right Action Area (AI Key + Theme Toggle) */}
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Custom AI API Key Button */}
+          <button
+            onClick={() => setIsAIModalOpen(true)}
+            aria-label="Configure AI API Key"
+            title={hasCustomKey ? "Custom AI Key: Active" : "Configure AI API Key"}
+            className={`p-2.5 rounded-[8px] border transition-all duration-200 flex items-center justify-center cursor-pointer relative ${
+              hasCustomKey
+                ? "border-emerald-500/50 text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 shadow-xs shadow-emerald-500/20"
+                : isDark
+                ? "border-white/10 text-white/70 hover:text-white hover:bg-white/5 bg-white/5"
+                : "border-black/10 text-black/70 hover:text-black hover:bg-black/5 bg-black/5"
+            }`}
+          >
+            <KeyRound className="w-4 h-4" />
+            {hasCustomKey && (
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-(--color-bg) animate-pulse" />
+            )}
+          </button>
+
+          {/* Theme Toggle Button */}
           <button
             onClick={toggleTheme}
             aria-label="Toggle Theme"
@@ -93,6 +126,13 @@ export function Header({ children }: HeaderProps) {
           </button>
         </div>
       </header>
+
+      {/* AI Key Configuration Modal */}
+      <AIKeyModal
+        isOpen={isAIModalOpen}
+        onClose={() => setIsAIModalOpen(false)}
+        isDark={isDark}
+      />
 
       {/* Mobile Navigation Bottom Sheet */}
       {isMobileNavOpen && children && (

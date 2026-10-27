@@ -75,7 +75,7 @@ export function GenerationModal({
             <div className="absolute inset-0 bg-violet-500/5 blur-[60px] rounded-full scale-125" />
           </div>
 
-          <h3 className="text-2xl font-semibold text-gray-900 dark:text-white mb-3 ">
+          <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3 ">
             {title}
           </h3>
           <p className="text-sm text-gray-500 dark:text-white/40 max-w-[300px] mb-10">

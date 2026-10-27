@@ -1,13 +1,12 @@
 "use client";
 
-import React, { useEffect, useState, useCallback, useMemo } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import {
   Sparkles,
   Loader2,
-  ArrowLeft,
   RefreshCw,
   Workflow,
-  Lock,
+  Compass,
 } from "lucide-react";
 import { LoadingSpinner } from "../../components/ui/LoadingSpinner";
 import {
@@ -32,16 +31,63 @@ interface IAModulePanelProps {
   simulationId: string;
 }
 
+// Custom styled node supporting root, module, page, and action tiers
 const IANodeComponent = React.memo(({ data }: { data: any }) => {
-  const isPage = data.type === "page";
+  const type = data.type || "page";
+
+  if (type === "root") {
+    return (
+      <div className="px-5 py-3.5 rounded-xl border-2 border-(--color-primary) bg-(--color-card-bg) shadow-lg min-w-[210px] max-w-[260px] text-center relative animate-fadeIn">
+        <Handle type="target" position={Position.Top} className="opacity-0" />
+        <span className="text-[10px] font-mono uppercase tracking-wider text-(--color-primary) font-semibold block mb-1">
+          Product Experience
+        </span>
+        <span className="text-[14px] font-bold text-(--color-text) leading-tight block">
+          {data.label}
+        </span>
+        <Handle type="source" position={Position.Bottom} className="opacity-0" />
+      </div>
+    );
+  }
+
+  if (type === "module") {
+    return (
+      <div className="px-4 py-3 rounded-lg border border-indigo-500/50 bg-(--color-surface) shadow-sm min-w-[190px] max-w-[230px] text-center relative animate-fadeIn">
+        <Handle type="target" position={Position.Top} className="opacity-0" />
+        <span className="text-[9px] font-mono uppercase tracking-wider text-indigo-400 font-semibold block mb-1">
+          Nav Module
+        </span>
+        <span className="text-[13px] font-semibold text-(--color-text) leading-tight block">
+          {data.label}
+        </span>
+        <Handle type="source" position={Position.Bottom} className="opacity-0" />
+      </div>
+    );
+  }
+
+  if (type === "action") {
+    return (
+      <div className="px-3.5 py-2 rounded-full border border-dashed border-amber-500/50 bg-(--color-surface)/90 shadow-2xs min-w-[150px] max-w-[210px] text-center relative animate-fadeIn">
+        <Handle type="target" position={Position.Top} className="opacity-0" />
+        <span className="text-[9px] font-mono uppercase tracking-wider text-amber-400 font-semibold block mb-0.5">
+          Flow Task
+        </span>
+        <span className="text-[11px] font-medium text-(--color-text-secondary) leading-tight block">
+          {data.label}
+        </span>
+        <Handle type="source" position={Position.Bottom} className="opacity-0" />
+      </div>
+    );
+  }
+
+  // Default: page / screen
   return (
-    <div
-      className={`px-5 py-4 rounded-xl border border-gray-300 bg-white w-[200px] min-h-[70px] flex items-center justify-center text-center`}
-    >
+    <div className="px-4 py-2.5 rounded-md border border-(--color-border) bg-(--color-card-bg) shadow-xs min-w-[170px] max-w-[220px] text-center relative animate-fadeIn hover:border-(--color-primary)/40 transition-colors">
       <Handle type="target" position={Position.Top} className="opacity-0" />
-      <span
-        className={`text-[13px] font-semibold ${isPage ? "text-gray-800" : "text-gray-500"}`}
-      >
+      <span className="text-[9px] font-mono uppercase tracking-wider text-emerald-400 font-medium block mb-0.5">
+        Screen View
+      </span>
+      <span className="text-[12px] font-medium text-(--color-text) leading-snug block">
         {data.label}
       </span>
       <Handle type="source" position={Position.Bottom} className="opacity-0" />
@@ -58,8 +104,8 @@ function FitViewHandler({ nodes }: { nodes: any[] }) {
   useEffect(() => {
     if (nodes && nodes.length > 0) {
       const timer = setTimeout(() => {
-        fitView({ padding: 0.2, duration: 800 });
-      }, 200);
+        fitView({ padding: 0.2, duration: 600 });
+      }, 150);
       return () => clearTimeout(timer);
     }
   }, [nodes, fitView]);
@@ -88,23 +134,27 @@ function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
         source: e.source,
         target: e.target,
         type: "smoothstep",
-        animated: true,
-        style: { stroke: "#ff7f50", strokeWidth: 2 },
+        animated: e.label === "flow",
+        label: e.label || undefined,
+        labelStyle: { fill: "var(--color-text-muted)", fontSize: 10, fontWeight: 500 },
+        labelBgStyle: { fill: "var(--color-bg)", fillOpacity: 0.8 },
+        markerEnd: { type: MarkerType.ArrowClosed, color: "#6366f1" },
+        style: { stroke: "#6366f1", strokeWidth: 1.5, opacity: 0.65 },
       }));
 
       const dagreGraph = new dagre.graphlib.Graph();
       dagreGraph.setDefaultEdgeLabel(() => ({}));
 
-      // Configure spacing
+      // Tree configuration: Top-to-Bottom hierarchy
       dagreGraph.setGraph({
         rankdir: "TB",
-        nodesep: 150,
-        edgesep: 100,
-        ranksep: 200,
+        nodesep: 60,
+        edgesep: 30,
+        ranksep: 110,
       });
 
       const nodeWidth = 200;
-      const nodeHeight = 100;
+      const nodeHeight = 80;
 
       initialNodes.forEach((node) => {
         dagreGraph.setNode(node.id, { width: nodeWidth, height: nodeHeight });
@@ -121,8 +171,8 @@ function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
         return {
           ...node,
           position: {
-            x: nodeWithPosition.x - nodeWidth / 2,
-            y: nodeWithPosition.y - nodeHeight / 2,
+            x: (nodeWithPosition?.x || 0) - nodeWidth / 2,
+            y: (nodeWithPosition?.y || 0) - nodeHeight / 2,
           },
         };
       });
@@ -134,21 +184,30 @@ function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
   );
 
   async function fetchIA() {
+    if (!simulationId || simulationId === "undefined" || simulationId === "null") {
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
       const res = await fetch(`/api/flows/${simulationId}`);
-      if (!res.ok) throw new Error("Failed to fetch flows");
+      if (!res.ok) {
+        setNodes([]);
+        setEdges([]);
+        return;
+      }
       const data = await res.json();
 
-      if (data.iaNodes && data.iaNodes.length > 0) {
-        layoutGraph(data.iaNodes, data.iaEdges);
+      if (data && data.iaNodes && data.iaNodes.length > 0) {
+        layoutGraph(data.iaNodes, data.iaEdges || []);
       } else {
         setNodes([]);
         setEdges([]);
       }
     } catch (err) {
-      console.error(err);
-      setError("Failed to load IA");
+      console.warn("Failed to load IA:", err);
+      setNodes([]);
+      setEdges([]);
     } finally {
       setLoading(false);
     }
@@ -167,10 +226,12 @@ function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ simulationId }),
       });
-      if (!res.ok)
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
         throw new Error(
-          "Failed to generate IA (Ensure Flows are generated first)",
+          errData.error || "Failed to generate IA (Ensure Flows are generated first)",
         );
+      }
       const data = await res.json();
       layoutGraph(data.nodes, data.edges);
     } catch (err: any) {
@@ -191,31 +252,32 @@ function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
       </div>
     );
   }
+
   if (nodes.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-full max-w-md mx-auto text-center p-6">
         <div className="w-16 h-16 bg-(--color-primary)/10 rounded-full flex items-center justify-center mb-6">
-          <Sparkles className="w-8 h-8 text-(--color-primary)" />
+          <Workflow className="w-8 h-8 text-(--color-primary)" />
         </div>
         <h2 className="text-xl font-semibold text-(--color-text) mb-2">
           Information Architecture
         </h2>
         <p className="text-sm text-(--color-text-muted) mb-8">
-          Convert your user flows into a visual information architecture map.
+          Synthesizes multi-level navigation modules and embedded user flows from your UX journey.
           <br />
-          <strong>Note: You must generate Flows first!</strong>
+          <strong className="text-(--color-text)">Note: Generate User Flows first to ground the architecture.</strong>
         </p>
         <button
           onClick={handleGenerate}
           disabled={generating}
-          className="bg-(--color-primary) text-(--color-bg) px-6 py-3 rounded-lg font-semibold flex items-center gap-2 hover:opacity-90 disabled:opacity-50 transition-all"
+          className="bg-(--color-primary) text-(--color-bg) px-6 py-3 rounded-lg font-semibold flex items-center gap-2 hover:opacity-90 disabled:opacity-50 transition-all cursor-pointer"
         >
           {generating ? (
             <Loader2 className="w-5 h-5 animate-spin" />
           ) : (
             <Sparkles className="w-5 h-5" />
           )}
-          {generating ? "Generating IA..." : "Generate IA"}
+          {generating ? "Synthesizing IA..." : "Generate IA Tree"}
         </button>
         {error && <p className="text-red-500 mt-4 text-sm">{error}</p>}
       </div>
@@ -229,12 +291,11 @@ function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
           <h2 className="text-xl font-semibold text-(--color-text) flex items-center gap-2">
             Information Architecture
             <span className="flex items-center gap-1.5 text-[10px] font-medium px-2 py-0.5 bg-(--color-bg) rounded-full border border-(--color-border) text-(--color-text-muted)">
-              <Workflow className="w-3 h-3 text-(--color-primary)" /> Site
-              Structure
+              <Workflow className="w-3 h-3 text-(--color-primary)" /> Module & Flow Hierarchy
             </span>
           </h2>
           <p className="text-[13px] text-(--color-text-muted) mt-1">
-            Hierarchical site structure and inventory.
+            Hierarchical navigation modules with nested screens and workflow actions.
           </p>
         </div>
       </div>
@@ -242,7 +303,7 @@ function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
         <button
           onClick={handleGenerate}
           disabled={generating}
-          className="flex items-center gap-2 px-4 py-2 bg-(--color-bg) border border-(--color-border) rounded-lg hover:bg-(--color-surface) transition-all text-sm font-semibold text-(--color-text)"
+          className="flex items-center gap-2 px-4 py-2 bg-(--color-bg) border border-(--color-border) rounded-lg hover:bg-(--color-surface) transition-all text-sm font-semibold text-(--color-text) cursor-pointer"
         >
           {generating ? (
             <Loader2 className="w-4 h-4 animate-spin" />
@@ -260,7 +321,7 @@ function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
         onEdgesChange={onEdgesChange}
         nodeTypes={nodeTypes}
         fitView
-        fitViewOptions={{ padding: 0.5 }}
+        fitViewOptions={{ padding: 0.3 }}
         minZoom={0.2}
         maxZoom={2}
         className="bg-transparent"

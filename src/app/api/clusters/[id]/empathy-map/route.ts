@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../../lib/prisma';
 
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'google/gemma-4-31b-it';
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+import { getEffectiveAIConfig } from '../../../../lib/aiConfig';
 
 export async function POST(
   request: NextRequest,
@@ -12,6 +10,7 @@ export async function POST(
   const { id } = await params;
 
   try {
+    const aiConfig = getEffectiveAIConfig(request);
     const cluster = await prisma.cluster.findUnique({
       where: { id },
       include: {
@@ -40,14 +39,14 @@ Return ONLY a JSON object with this exact structure:
 }
 Respond with ONLY the JSON object, no other text.`;
 
-    const response = await fetch(OPENROUTER_URL, {
+    const response = await fetch(aiConfig.endpoint, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
+        'Authorization': `Bearer ${aiConfig.apiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: OPENROUTER_MODEL,
+        model: aiConfig.model,
         messages: [
           { role: 'system', content: 'You are an expert UX researcher. Always respond with valid JSON only.' },
           { role: 'user', content: prompt }

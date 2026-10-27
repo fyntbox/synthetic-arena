@@ -20,7 +20,10 @@ import {
   Filter,
   Search,
   Check,
+  BookOpen,
 } from "lucide-react";
+
+import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 
 interface SimulationHistoryProps {
   simulations: Simulation[];
@@ -37,6 +40,7 @@ export function SimulationHistory({
   const [sortBy, setSortBy] = React.useState<"newest" | "oldest">("newest");
   const [searchQuery, setSearchQuery] = React.useState("");
   const [isSortOpen, setIsSortOpen] = React.useState(false);
+  const [deleteTarget, setDeleteTarget] = React.useState<{ id: string; title: string } | null>(null);
   const sortRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
@@ -73,20 +77,48 @@ export function SimulationHistory({
 
   const displaySims = sortedSims;
 
-  if (realSims.length === 0) return null;
+  if (realSims.length === 0) {
+    return (
+      <div
+        id="recent-simulations"
+        className="w-full max-w-7xl mx-auto mt-6 mb-20 animate-fadeIn px-4 sm:px-6"
+      >
+        <div className="mb-6">
+          <h2 className="text-xl font-semibold text-(--color-text)">
+            Generated UX Case Studies
+          </h2>
+          <p className="text-[13px] text-(--color-text-muted) mt-1 font-medium">
+            Revisit, explore, and analyze your synthesized multi-agent research sessions
+          </p>
+        </div>
+
+        <div className="bg-(--color-card-bg) border border-(--color-border) rounded-[8px] p-8 sm:p-12 text-center flex flex-col items-center justify-center shadow-xs">
+          <div className="w-12 h-12 rounded-[8px] bg-(--color-primary)/10 border border-(--color-primary)/20 flex items-center justify-center text-(--color-primary) mb-3">
+            <BookOpen className="w-6 h-6" />
+          </div>
+          <h3 className="text-base font-semibold text-(--color-text) mb-1">
+            No Generated UX Case Studies Yet
+          </h3>
+          <p className="text-sm text-(--color-text-muted) max-w-md">
+            Launch a simulation above with your product prompt. Your synthetic cohorts, 1:1 user interviews, and empathy maps will be archived here as interactive case studies.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
       id="recent-simulations"
-      className="w-full max-w-7xl mx-auto mt-8 mb-20 animate-fadeIn px-4 sm:px-6"
+      className="w-full max-w-7xl mx-auto mt-16 mb-20 animate-fadeIn px-4 sm:px-6"
     >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
         <div>
           <h2 className="text-xl font-semibold text-(--color-text)">
-            Recent Simulations
+            Generated UX Case Studies
           </h2>
           <p className="text-[13px] text-(--color-text-muted) mt-1 font-medium">
-            Manage and revisit your synthetic research sessions
+            Revisit, explore, and analyze your synthesized multi-agent research sessions
           </p>
         </div>
 
@@ -230,7 +262,7 @@ export function SimulationHistory({
                 )}
 
                 {/* Footer: Stats & Actions */}
-                <div className="mt-auto pt-6 border-t border-(--color-border) flex items-center justify-between">
+                <div className="mt-auto pt-6 flex items-center justify-between">
                   <div className="flex items-center gap-5">
                     <div className="flex items-center gap-2 text-(--color-text-muted)">
                       <Users className="w-3.5 h-3.5" />
@@ -246,9 +278,13 @@ export function SimulationHistory({
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      onDelete(sim.id);
+                      setDeleteTarget({
+                        id: sim.id,
+                        title: sim.featureInput?.idea || "UX Case Study",
+                      });
                     }}
-                    className="p-1 hover:bg-red-500/10 rounded-[6px] transition-colors text-(--color-text-muted) hover:text-red-500"
+                    className="p-1 hover:bg-red-500/10 rounded-[6px] transition-colors text-(--color-text-muted) hover:text-red-500 cursor-pointer"
+                    title="Delete Case Study"
                   >
                     <Trash2 className="w-5 h-5" />
                   </button>
@@ -258,6 +294,21 @@ export function SimulationHistory({
           );
         })}
       </div>
+
+      {/* Confirmation Modal Popup */}
+      <ConfirmDialog
+        isOpen={!!deleteTarget}
+        title="Delete UX Case Study"
+        description={`Are you sure you want to delete "${deleteTarget?.title}"? All personas, interview transcripts, and empathy maps associated with this session will be permanently removed.`}
+        confirmText="Delete Case Study"
+        onConfirm={() => {
+          if (deleteTarget) {
+            onDelete(deleteTarget.id);
+            setDeleteTarget(null);
+          }
+        }}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

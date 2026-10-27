@@ -1,19 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../lib/prisma';
+import { getEffectiveAIConfig, AIResolvedConfig } from '../../../lib/aiConfig';
 
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'google/gemma-4-31b-it';
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+let currentRequestConfig: AIResolvedConfig | null = null;
 
-async function callLLM(prompt: string, systemPrompt: string): Promise<string> {
-  const response = await fetch(OPENROUTER_URL, {
+async function callLLM(prompt: string, systemPrompt: string, reqConfig?: AIResolvedConfig): Promise<string> {
+  const aiConfig = reqConfig || currentRequestConfig || getEffectiveAIConfig();
+  const apiKey = aiConfig.apiKey;
+  const model = aiConfig.model;
+  const url = aiConfig.endpoint;
+
+  const headers: Record<string, string> = {
+    'Authorization': `Bearer ${apiKey}`,
+    'Content-Type': 'application/json',
+  };
+  if (aiConfig.provider === 'openrouter') {
+    headers['HTTP-Referer'] = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    headers['X-Title'] = 'Synex Flow';
+  }
+
+  const response = await fetch(url, {
     method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
-      'Content-Type': 'application/json',
-    },
+    headers,
     body: JSON.stringify({
-      model: OPENROUTER_MODEL,
+      model,
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: prompt },
@@ -29,7 +39,6 @@ async function callLLM(prompt: string, systemPrompt: string): Promise<string> {
 
   const data = await response.json();
   const raw = data.choices?.[0]?.message?.content || '';
-  // Strip markdown fences if present
   return raw.trim().replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
 }
 
@@ -58,6 +67,7 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { simulationId } = body;
+    currentRequestConfig = getEffectiveAIConfig(request, body);
 
     if (!simulationId) {
       return NextResponse.json({ error: 'simulationId is required' }, { status: 400 });

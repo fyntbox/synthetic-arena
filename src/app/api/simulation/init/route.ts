@@ -10,21 +10,30 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing session_id' }, { status: 400 });
     }
 
-    // 1. Fetch personas (up to 50)
-    const personas = await prisma.persona.findMany({
-      where: { sessionId: session_id },
-      take: 50,
-    });
-
-    if (personas.length === 0) {
-      return NextResponse.json({ error: 'No personas found for this session' }, { status: 404 });
+    // Ensure session exists
+    let session = await prisma.session.findUnique({ where: { id: session_id } });
+    if (!session) {
+      session = await prisma.session.create({
+        data: {
+          id: session_id,
+          title: (featureInput?.idea || 'Data-Driven Research').slice(0, 60),
+          userInput: featureInput?.idea || 'User-Provided Research Data',
+        },
+      });
     }
 
+    // 1. Fetch personas if any exist
+    const personas = await prisma.persona.findMany({
+      where: { sessionId: session_id },
+      take: 100,
+    });
+
     // 2. Create simulation
+    const isDirectData = Boolean(featureInput?.isDirectData || featureInput?.dataSource === 'upload');
     const simulation = await (prisma.simulation as any).create({
       data: {
         sessionId: session_id,
-        mode: 'multi_agent',
+        mode: isDirectData ? 'data_upload' : 'multi_agent',
         status: 'ready',
         featureInput: featureInput || {},
         config: {
@@ -33,21 +42,23 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // 3. Insert into simulation_agents
-    const agentsData = personas.map(persona => ({
-      simulationId: simulation.id,
-      personaId: persona.id,
-      isActive: false, // User will select them later
-      role: 'participant',
-    }));
+    // 3. Insert into simulation_agents if personas exist
+    if (personas.length > 0) {
+      const agentsData = personas.map(persona => ({
+        simulationId: simulation.id,
+        personaId: persona.id,
+        isActive: false,
+        role: 'participant',
+      }));
 
-    await prisma.simulationAgent.createMany({
-      data: agentsData,
-    });
+      await prisma.simulationAgent.createMany({
+        data: agentsData,
+      });
+    }
 
     return NextResponse.json({
       simulation_id: simulation.id,
-      message: `Simulation initialized with ${agentsData.length} agents`,
+      message: `Simulation initialized with ${personas.length} agents`,
     });
   } catch (error) {
     console.error('Simulation init error:', error);

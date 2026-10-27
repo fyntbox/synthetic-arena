@@ -199,6 +199,7 @@ function simulationReducer(state: AppState, action: Action): AppState {
 interface SimulationContextType extends AppState {
  // Actions
  createSimulation: (featureInput: FeatureInput) => Promise<void>;
+ createDataDirectSimulation: (idea?: string) => Promise<void>;
  loadSimulation: (simulation: Simulation) => void;
  deleteSimulation: (id: string) => void;
  selectPersona: (personaId: string | null) => void;
@@ -208,6 +209,7 @@ interface SimulationContextType extends AppState {
  getPersonaById: (id: string) => Persona | undefined;
  addPersonas: (personas: Persona[]) => void;
  deletePersona: (id: string) => void;
+  clearError: () => void;
 }
 
 const SimulationContext = createContext<SimulationContextType | null>(null);
@@ -221,44 +223,94 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
  const hasInitialized = React.useRef(false);
  const isLoadingRef = React.useRef(false);
 
- // ── Load simulations from DB on mount ──
- React.useEffect(() => {
- if (isLoadingRef.current) return;
- isLoadingRef.current = true;
+   // ── Load simulations from localStorage & DB on mount ──
+  React.useEffect(() => {
+    if (isLoadingRef.current) return;
+    isLoadingRef.current = true;
 
- const loadFromDB = async () => {
- try {
- const response = await fetch('/api/simulations');
- if (response.ok) {
- const data = await response.json();
- if (data.simulations && data.simulations.length > 0) {
- dispatch({ type: "SET_PAST_SIMULATIONS", payload: data.simulations });
- 
- // Restore active simulation from localStorage pointer
- const activeId = localStorage.getItem("sa_active_sim_id");
- if (activeId) {
- const activeSim = data.simulations.find((s: Simulation) => s.id === activeId);
- if (activeSim) {
- dispatch({ type: "SET_SIMULATION", payload: activeSim });
- 
- const savedMode = localStorage.getItem("sa_active_mode") as SimulationMode;
- if (savedMode) dispatch({ type: "SET_MODE", payload: savedMode });
- 
- const savedPersonaId = localStorage.getItem("sa_active_persona_id");
- if (savedPersonaId) dispatch({ type: "SELECT_PERSONA", payload: savedPersonaId });
- }
- }
- }
- }
- } catch (err) {
- console.warn("Failed to fetch simulations from DB", err);
- }
- hasInitialized.current = true;
- dispatch({ type: "SET_INITIALIZING", payload: false });
- };
+    // 1. Immediately hydrate from localStorage
+    let localSims: Simulation[] = [];
+    try {
+      const raw = localStorage.getItem("sa_past_simulations");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          localSims = parsed;
+          dispatch({ type: "SET_PAST_SIMULATIONS", payload: localSims });
 
- loadFromDB();
- }, []);
+          const activeId = localStorage.getItem("sa_active_sim_id");
+          if (activeId) {
+            const activeSim = localSims.find((s: Simulation) => s.id === activeId);
+            if (activeSim) {
+              dispatch({ type: "SET_SIMULATION", payload: activeSim });
+              const savedMode = localStorage.getItem("sa_active_mode") as SimulationMode;
+              if (savedMode) dispatch({ type: "SET_MODE", payload: savedMode });
+              const savedPersonaId = localStorage.getItem("sa_active_persona_id");
+              if (savedPersonaId) dispatch({ type: "SELECT_PERSONA", payload: savedPersonaId });
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.warn("Failed to load local simulations from storage", e);
+    }
+
+    // 2. Fetch and merge from DB
+    const loadFromDB = async () => {
+      try {
+        const response = await fetch('/api/simulations');
+        if (response.ok) {
+          const data = await response.json();
+          if (data.simulations && Array.isArray(data.simulations)) {
+            const map = new Map<string, Simulation>();
+            for (const s of data.simulations) map.set(s.id, s);
+            for (const s of localSims) {
+              if (!map.has(s.id)) map.set(s.id, s);
+            }
+            const merged = Array.from(map.values());
+            if (merged.length > 0) {
+              dispatch({ type: "SET_PAST_SIMULATIONS", payload: merged });
+              try {
+                localStorage.setItem("sa_past_simulations", JSON.stringify(merged));
+              } catch (_) {}
+
+              const activeId = localStorage.getItem("sa_active_sim_id");
+              if (activeId) {
+                const activeSim = merged.find((s: Simulation) => s.id === activeId);
+                if (activeSim) {
+                  dispatch({ type: "SET_SIMULATION", payload: activeSim });
+                  const savedMode = localStorage.getItem("sa_active_mode") as SimulationMode;
+                  if (savedMode) dispatch({ type: "SET_MODE", payload: savedMode });
+                  const savedPersonaId = localStorage.getItem("sa_active_persona_id");
+                  if (savedPersonaId) dispatch({ type: "SELECT_PERSONA", payload: savedPersonaId });
+                }
+              }
+            }
+          }
+        }
+      } catch (err) {
+        console.warn("Failed to fetch simulations from DB", err);
+      }
+      hasInitialized.current = true;
+      dispatch({ type: "SET_INITIALIZING", payload: false });
+    };
+
+    loadFromDB();
+  }, []);
+
+  // ── Persist past simulations to localStorage whenever updated ──
+  React.useEffect(() => {
+    if (!hasInitialized.current) return;
+    if (state.pastSimulations && state.pastSimulations.length > 0) {
+      try {
+        localStorage.setItem("sa_past_simulations", JSON.stringify(state.pastSimulations));
+      } catch (e) {
+        console.warn("Failed to sync past simulations to localStorage", e);
+      }
+    } else if (hasInitialized.current && state.pastSimulations.length === 0) {
+      localStorage.removeItem("sa_past_simulations");
+    }
+  }, [state.pastSimulations]);
 
  // ── Persist active simulation pointer to localStorage ──
  React.useEffect(() => {
@@ -355,8 +407,9 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
  const { personas: batchPersonas } = await generatePersonas(
  featureInput,
  batchSize,
- sessionId
- );
+						sessionId,
+						allPersonas
+					);
  
  if (batchPersonas.length === 0) {
  console.error("[SIM] LLM returned 0 personas in batch. Aborting to avoid infinite loop.");
@@ -398,6 +451,70 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
  }
  },
  [],
+ );
+
+ /**
+  * Initializes a direct research data simulation (without multi-agent network)
+  * and opens directly into the Empathy Mapping module.
+  */
+ const createDataDirectSimulation = useCallback(
+  async (customIdea?: string) => {
+   dispatch({ type: "SET_LOADING", payload: true });
+   dispatch({ type: "SET_ERROR", payload: null });
+
+   const sessionId = uuidv4();
+   const promptIdea = customIdea?.trim() || "User Uploaded Research Study";
+   const featureInput: FeatureInput = {
+    idea: promptIdea,
+    targetAudience: "Uploaded Research Cohort",
+    agentCount: 0,
+    realitySeeds: [],
+    isDirectData: true,
+    dataSource: "upload",
+   };
+
+   try {
+    let simId: string | null = null;
+    try {
+     const initResponse = await fetch("/api/simulation/init", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+       session_id: sessionId,
+       featureInput,
+      }),
+     });
+     if (initResponse.ok) {
+      const initData = await initResponse.json();
+      simId = initData.simulation_id;
+     }
+    } catch (e) {
+     console.warn("[SIM] Direct data init attempt failed:", e);
+    }
+
+    const finalId = simId || sessionId;
+    const simulation: Simulation = {
+     id: finalId,
+     sessionId: sessionId,
+     featureInput,
+     personas: [],
+     chatHistories: {},
+     createdAt: new Date().toISOString(),
+     status: "ready",
+    };
+
+    dispatch({ type: "SET_SIMULATION", payload: simulation });
+    dispatch({ type: "SET_MODE", payload: "empathy-mapping" });
+    dispatch({ type: "SET_LOADING", payload: false });
+   } catch (err: any) {
+    dispatch({ type: "SET_LOADING", payload: false });
+    dispatch({
+     type: "SET_ERROR",
+     payload: err?.message || "Failed to initialize direct data simulation",
+    });
+   }
+  },
+  [],
  );
 
  /** Load a simulation from history */
@@ -534,9 +651,14 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
  dispatch({ type: "ADD_PERSONAS", payload: personas });
  }, []);
 
- const contextValue: SimulationContextType = {
+ const clearError = useCallback(() => {
+    dispatch({ type: "SET_ERROR", payload: null });
+  }, []);
+
+  const contextValue: SimulationContextType = {
  ...state,
  createSimulation,
+ createDataDirectSimulation,
  loadSimulation,
  deleteSimulation,
  selectPersona,
@@ -546,6 +668,7 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
  getPersonaById,
  addPersonas,
  deletePersona,
+    clearError,
  };
 
  return (

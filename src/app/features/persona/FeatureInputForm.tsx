@@ -1,13 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { LoadingSpinner } from "../../components/ui/LoadingSpinner";
 import {
-  Upload,
-  Check,
-  Play,
   ArrowRight,
-  FileText,
   Activity,
   MessageSquare,
   Brain,
@@ -17,6 +13,7 @@ import {
   RefreshCw,
   Workflow,
   Wand2,
+  FileUp,
 } from "lucide-react";
 
 interface FeatureInputFormProps {
@@ -28,36 +25,97 @@ interface FeatureInputFormProps {
     agentCount?: number;
     realitySeeds?: string[];
   }) => Promise<void> | void;
+  onDataDirectSubmit?: (data: { idea: string }) => Promise<void> | void;
   isLoading: boolean;
 }
 
 const AGENT_TIERS = [
-  { id: "quick", label: "Quick", agents: 10 },
-  { id: "balanced", label: "Balanced", agents: 15 },
-  { id: "deep", label: "Deep", agents: 25 },
-  { id: "extensive", label: "Extensive", agents: 50 },
+  { id: "10", label: "Quick", agents: 10 },
+  { id: "20", label: "Standard", agents: 20 },
+  { id: "50", label: "Deep", agents: 50 },
+  { id: "75", label: "Extensive", agents: 75 },
+  { id: "100", label: "Massive", agents: 100 },
 ] as const;
+
+const SIMULATION_SEQUENCE = [
+  {
+    num: "01",
+    title: "Network",
+    icon: Activity,
+    desc: "Agent relationships, tensions, and behavioral dynamics.",
+  },
+  {
+    num: "02",
+    title: "User Interview",
+    icon: MessageSquare,
+    desc: "1:1 probing to uncover genuine motivations and pain points.",
+  },
+  {
+    num: "03",
+    title: "Empathy Mapping",
+    icon: Brain,
+    desc: "Decode user thoughts, feelings, sayings, and actions.",
+  },
+  {
+    num: "04",
+    title: "Personas",
+    icon: Users,
+    desc: "Realistic synthetic profiles with distinct goals and biases.",
+  },
+  {
+    num: "05",
+    title: "Problem & Strategy",
+    icon: Compass,
+    desc: "Define the core problem statement and strategic direction.",
+  },
+  {
+    num: "06",
+    title: "User Flow",
+    icon: RefreshCw,
+    desc: "Step-by-step user journey mapping with branch decisions.",
+  },
+  {
+    num: "07",
+    title: "Structure",
+    icon: Workflow,
+    desc: "Information architecture and structural navigation maps.",
+  },
+  {
+    num: "08",
+    title: "Design Prompts",
+    icon: Wand2,
+    desc: "Ready-to-use UI generation briefs for Stitch, Figma, v0.",
+  },
+];
 
 export function FeatureInputForm({
   onSubmit,
+  onDataDirectSubmit,
   isLoading,
 }: FeatureInputFormProps) {
   const [idea, setIdea] = useState("");
-  const [seedContent, setSeedContent] = useState("");
-  const [fileName, setFileName] = useState("");
-  const [isUploadingSeed, setIsUploadingSeed] = useState(false);
+  const [agentTier, setAgentTier] = useState<string>("10");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [agentTier, setAgentTier] = useState<string>("quick");
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
+  const [isDataSubmitting, setIsDataSubmitting] = useState(false);
 
   // Track loading and validation
-  const showLoading = isSubmitting || isLoading;
-  const isFormValid =
-    idea.trim().length > 0 &&
-    (seedContent.length > 0 || fileName.length > 0) &&
-    !!agentTier;
+  const showLoading = isSubmitting || isDataSubmitting || isLoading;
+  const isFormValid = idea.trim().length > 0 && !!agentTier;
   const canSubmit = isFormValid && !showLoading;
+
+  const handleDataDirectClick = async () => {
+    if (showLoading) return;
+    setIsDataSubmitting(true);
+    try {
+      if (onDataDirectSubmit) {
+        await onDataDirectSubmit({ idea: idea.trim() });
+      }
+    } catch (err) {
+      console.error("Data direct error:", err);
+    } finally {
+      setIsDataSubmitting(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,14 +125,11 @@ export function FeatureInputForm({
     try {
       const selectedTier =
         AGENT_TIERS.find((t) => t.id === agentTier) || AGENT_TIERS[0];
+
       await onSubmit({
         idea: idea.trim(),
         agentCount: selectedTier.agents,
-        realitySeeds: fileName
-          ? [fileName]
-          : seedContent
-            ? ["Manual Input Content"]
-            : [],
+        realitySeeds: [],
       });
     } catch (err) {
       console.error("Submission error:", err);
@@ -83,260 +138,136 @@ export function FeatureInputForm({
     }
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setIsUploadingSeed(true);
-    try {
-      const text = await file.text();
-      setSeedContent(text);
-      setFileName(file.name);
-
-      // Upload to Reality Seeds API automatically
-      await fetch("/api/seeds/upload", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          source: file.name,
-          content: text,
-        }),
-      });
-
-      // Extract Seeds
-      await fetch("/api/seeds/extract", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          source: file.name,
-          content: text,
-          domain: "general",
-        }),
-      });
-    } catch (error) {
-      console.error("File read/upload error:", error);
-    } finally {
-      setIsUploadingSeed(false);
-    }
-  };
-
   return (
     <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 font-sans relative z-10">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 lg:gap-16 items-stretch">
-        {/* Left Panel: SYSTEM STATUS */}
-        <div className="bg-(--color-card-bg) border border-(--color-border) rounded-[6px] p-6 sm:p-8 flex flex-col">
-          <div className="mb-8">
-            <h3 className="text-[13px] font-sans text-(--color-text-muted) mb-4">
-              System Status
-            </h3>
-            <h1 className="text-3xl font-semibold mb-3 text-(--color-text)">
-              Engine Standing By
-            </h1>
-            <p className="text-(--color-text-secondary) text-sm ">
-              Upload narrative seeds, analytical reports, policy drafts, or
-              story fragments. The network, interviews, empathy maps, and
-              synthetic personas will be generated from one console.
+      <div className="flex flex-col lg:flex-row items-start gap-6 lg:gap-8">
+
+        {/* ==================== LEFT SIDE: SIMULATION SEQUENCE (2-COLUMN CARDS) ==================== */}
+        <div className="w-full lg:w-[460px] xl:w-[500px] shrink-0 shadow-xs flex flex-col">
+          <div className="mb-4 pb-3">
+            <div className="flex items-center gap-2 text-(--color-primary) mb-1">
+              <Workflow className="w-4 h-4" />
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-(--color-text-muted)">
+                Simulation Sequence
+              </h3>
+            </div>
+            <p className="text-[12px] text-(--color-text-secondary) leading-relaxed">
+              The 8-phase pipeline generated through multi-agent interactions:
             </p>
           </div>
 
-          <div className="flex-1">
-            <h3 className="text-[13px] font-sans text-(--color-text-muted) mb-6">
-              Sequence
-            </h3>
-
-            <div className="space-y-6">
-              {[
-                {
-                  num: "01",
-                  title: "Network",
-                  icon: <Activity className="w-3.5 h-3.5" />,
-                  desc: "Explore agent relationships, tensions, and behavioral patterns.",
-                },
-                {
-                  num: "02",
-                  title: "User Interview",
-                  icon: <MessageSquare className="w-3.5 h-3.5" />,
-                  desc: "Interview agents to uncover real motivations and pain points.",
-                },
-                {
-                  num: "03",
-                  title: "Empathy Mapping",
-                  icon: <Brain className="w-3.5 h-3.5" />,
-                  desc: "Decode user thoughts, feelings, and actions from interactions.",
-                },
-                {
-                  num: "04",
-                  title: "Personas",
-                  icon: <Users className="w-3.5 h-3.5" />,
-                  desc: "Generate realistic user profiles with goals and behaviors.",
-                },
-                {
-                  num: "05",
-                  title: "Problem & Strategy",
-                  icon: <Compass className="w-3.5 h-3.5" />,
-                  desc: "Define the core problem and product direction.",
-                },
-                {
-                  num: "06",
-                  title: "User Flow",
-                  icon: <RefreshCw className="w-3.5 h-3.5" />,
-                  desc: "Map clear, optimized user journeys.",
-                },
-                {
-                  num: "07",
-                  title: "Structure",
-                  icon: <Workflow className="w-3.5 h-3.5" />,
-                  desc: "Design the product’s information architecture.",
-                },
-                {
-                  num: "08",
-                  title: "Design Prompts",
-                  icon: <Wand2 className="w-3.5 h-3.5" />,
-                  desc: "Create ready-to-use UI prompts for design tools.",
-                },
-              ].map((step, idx) => (
-                <div key={idx} className="flex gap-4">
-                  <div className="w-10 h-10 rounded-[6px] bg-(--color-primary)/5 border border-(--color-primary)/10 flex items-center justify-center shrink-0 text-(--color-primary)">
-                    {step.icon}
-                  </div>
+          {/* 2-Column Grid for Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {SIMULATION_SEQUENCE.map((step) => {
+              const Icon = step.icon;
+              return (
+                <div
+                  key={step.num}
+                  className="group relative flex flex-col justify-between p-3 rounded-[6px] border border-(--color-border)/70 bg-(--color-surface)/60 hover:bg-(--color-surface) hover:border-(--color-primary)/30 transition-all shadow-2xs"
+                >
                   <div>
-                    <h4 className="text-sm font-semibold mb-1 text-(--color-text) opacity-90">
+                    <div className="flex items-center justify-between gap-1 mb-2">
+                      <div className="w-7 h-7 rounded-[5px] bg-(--color-primary)/10 border border-(--color-primary)/20 flex items-center justify-center text-(--color-primary) shrink-0">
+                        <Icon className="w-3.5 h-3.5" />
+                      </div>
+                      <span className="text-[10px] font-mono text-(--color-text-muted) px-1.5 py-0.5 rounded bg-(--color-border)/40">
+                        {step.num}
+                      </span>
+                    </div>
+                    <h4 className="text-[13px] font-semibold text-(--color-text) mb-1 leading-tight">
                       {step.title}
                     </h4>
-                    <p className="text-[13px] text-(--color-text-muted) ">
+                    <p className="text-[11px] text-(--color-text-muted) leading-relaxed">
                       {step.desc}
                     </p>
                   </div>
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </div>
 
-        {/* Right Panel: ENGINE CONSOLE */}
-        <div className="bg-(--color-card-bg) border border-(--color-border) rounded-[6px] p-6 sm:p-8 flex flex-col">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h3 className="text-[13px] font-sans text-(--color-text-muted) mb-2">
-                Engine Console
-              </h3>
-              <h2 className="text-3xl font-semibold text-(--color-text)">
-                Seed the simulation
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setIdea(
-                  "A futuristic urban simulation where multiple factions compete for control of a decentralized AI node. One faction values stability and order, while another advocates for radical openness and emergent chaos. Simulate their interactions and the resulting societal shifts.",
-                );
-                setSeedContent(
-                  "Faction A: The Order of the Grid. Faction B: The Flux Nomads. Tension Point: The Core Nexus.",
-                );
-                setFileName("sample_scenario.txt");
-              }}
-              className="text-[13px] font-sans text-(--color-primary) hover:opacity-80 transition-opacity underline underline-offset-4"
-            >
-              Use Sample Scenario
-            </button>
+        {/* ==================== RIGHT SIDE: ENGINE CONSOLE ==================== */}
+        <div className="flex-1 min-w-0 w-full bg-(--color-card-bg) border border-(--color-border) rounded-[8px] p-6 sm:p-8 flex flex-col shadow-sm">
+          {/* Header (Sample Product button moved below textarea) */}
+          <div className="mb-6">
+            <h3 className="text-[13px] font-sans text-(--color-text-muted) mb-1">
+              Engine Console
+            </h3>
+            <h2 className="text-xl font-semibold text-(--color-text)">
+              Prompt the simulation
+            </h2>
+            <p className="text-[13px] text-(--color-text-secondary) mt-1">
+              Describe your product details, what it is, and the research scenario. The engine synthesizes all agents and artifacts from your prompt alone.
+            </p>
           </div>
 
-          <form
-            onSubmit={handleSubmit}
-            className="flex flex-col flex-1 space-y-8"
-          >
-            {/* Section 01: Reality Seeds */}
-            <div className="space-y-3">
-              <h4 className="text-[13px] font-sans text-(--color-text-muted) ">
-                01 / Reality Seeds
-              </h4>
-
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                className="w-full h-40 rounded-[6px] border border-dashed border-(--color-border) bg-(--color-surface) hover:bg-(--color-surface)/80 transition-colors flex flex-col items-center justify-center cursor-pointer p-6 text-center group"
-              >
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  className="hidden"
-                  accept=".txt,.md,.json"
-                  onChange={handleFileUpload}
-                />
-                {isUploadingSeed ? (
-                  <div className="flex flex-col items-center">
-                    <LoadingSpinner size="sm" />
-                    <p className="text-sm font-medium mt-3 text-(--color-text)">
-                      Processing Seed...
-                    </p>
-                  </div>
-                ) : seedContent ? (
-                  <div className="flex flex-col items-center">
-                    <div className="w-10 h-10 rounded-[6px] bg-green-500/20 text-green-500 flex items-center justify-center mb-3">
-                      <Check className="w-5 h-5" />
-                    </div>
-                    <p className="text-sm font-medium text-(--color-text)">
-                      Seed Uploaded & Processed
-                    </p>
-                    <p className="text-[13px] text-(--color-text-muted) mt-1">
-                      {seedContent.length} characters
-                    </p>
-                  </div>
-                ) : (
-                  <>
-                    <div className="w-12 h-12 rounded-[6px] bg-(--color-primary)/10 text-(--color-primary) flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-                      <Upload className="w-6 h-6" />
-                    </div>
-                    <p className="text-sm font-medium text-(--color-text) mb-2">
-                      Drag files here or click to browse
-                    </p>
-                    <p className="text-[13px] text-(--color-text-muted) max-w-sm mx-auto ">
-                      Upload the source material that should drive ontology
-                      extraction, graph construction, and the downstream
-                      simulation.
-                    </p>
-                  </>
-                )}
+          <form onSubmit={handleSubmit} className="flex flex-col space-y-6">
+            {/* Section 01: Product Details & Simulation Prompt */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <h4 className="text-[13px] font-sans font-medium text-(--color-text-muted)">
+                  01 / Product Details & Simulation Prompt
+                </h4>
+                <span className="text-[12px] text-(--color-text-muted)">
+                  {idea.length} characters
+                </span>
               </div>
-            </div>
-
-            {/* Section 02: Simulation Prompt */}
-            <div className="space-y-3 flex-1 flex flex-col">
-              <h4 className="text-[13px] font-sans text-(--color-text-muted) ">
-                02 / Simulation Prompt
-              </h4>
               <textarea
                 value={idea}
                 onChange={(e) => setIdea(e.target.value)}
-                placeholder="Forecast how the uploaded material evolves once agents begin reacting across public platforms, memory layers, and narrative pressure surfaces."
-                className="w-full min-h-[160px] sm:min-h-[200px] flex-1 rounded-[6px] border border-(--color-border) bg-(--color-surface) p-4 text-sm text-(--color-text) placeholder-(--color-text-muted) focus:border-(--color-primary)/50 focus:outline-none resize-none transition-colors"
+                placeholder="Describe your product, service, or feature in detail (what it does, target users, core capabilities) and define the simulation scenario (user dilemmas, tensions, friction points, or research questions for the agents)..."
+                className="w-full min-h-[180px] sm:min-h-[220px] rounded-[6px] border border-(--color-border) bg-(--color-surface) p-4 text-sm text-(--color-text) placeholder-(--color-text-muted) focus:border-(--color-primary) focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 resize-none transition-colors leading-relaxed shadow-none"
+                style={{ outline: "none", boxShadow: "none" }}
                 disabled={showLoading}
               />
+              {/* Use Sample Product — positioned BELOW textarea */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                <p className="text-[12px] text-(--color-text-muted)">
+                  Be detailed about product features, target audience, and research goals.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIdea(
+                      "Product: Synex AI — An enterprise UX research synthesis platform that transforms raw customer interview transcripts into actionable empathy maps, user journey flows, and problem briefs. Target audience includes Senior UX Researchers, Product Managers, and Design Directors who currently spend 15+ hours per sprint manually tagging quotes in spreadsheets. Simulate how these diverse product stakeholders evaluate our automated synthesis, their skepticism regarding AI accuracy, and their critical adoption friction points."
+                    );
+                  }}
+                  className="inline-flex items-center gap-1.5 text-[12px] font-sans font-medium text-(--color-primary) hover:opacity-80 transition-opacity underline underline-offset-4 cursor-pointer shrink-0 self-start sm:self-auto"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                  <span>Use Sample Product</span>
+                </button>
+              </div>
             </div>
 
-            {/* Section 03: Number of Agents */}
-            <div className="space-y-3">
-              <h4 className="text-[13px] font-sans text-(--color-text-muted) ">
-                03 / Number of Agents
-              </h4>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {/* Section 02: Number of Agents (10, 20, 50, 75, 100) */}
+            <div className="space-y-2.5 pt-2">
+              <div className="flex items-center justify-between">
+                <h4 className="text-[13px] font-sans font-medium text-(--color-text-muted)">
+                  02 / Number of Agents
+                </h4>
+                <span className="text-[12px] text-(--color-text-muted)">
+                  Select target cohort density
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                 {AGENT_TIERS.map((tier) => (
                   <button
                     key={tier.id}
                     type="button"
                     onClick={() => setAgentTier(tier.id)}
                     disabled={showLoading}
-                    className={`relative flex flex-col items-center py-3 px-2 rounded-[6px] border transition-all duration-200 ${
-                      agentTier === tier.id
-                        ? "border-(--color-primary)/50 bg-(--color-primary)/10 text-(--color-text)"
+                    className={`relative flex flex-col items-center py-3.5 px-3 rounded-[6px] border transition-all duration-200 cursor-pointer ${agentTier === tier.id
+                        ? "border-(--color-primary)/50 bg-(--color-primary)/10 text-(--color-text) shadow-xs"
                         : "border-(--color-border) bg-(--color-surface) text-(--color-text-muted) hover:bg-(--color-surface)/80 hover:border-(--color-border)/80"
-                    }`}
+                      }`}
                   >
                     <span
-                      className={`text-lg font-semibold font-sans flex items-center gap-1 ${
-                        agentTier === tier.id
+                      className={`text-xl font-semibold font-sans flex items-center gap-1 ${agentTier === tier.id
                           ? "text-(--color-primary)"
                           : "text-(--color-text-muted) opacity-50"
-                      }`}
+                        }`}
                     >
                       {tier.agents}
                     </span>
@@ -344,35 +275,61 @@ export function FeatureInputForm({
                       {tier.label}
                     </span>
                     {agentTier === tier.id && (
-                      <div className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-(--color-primary)" />
+                      <div className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-(--color-primary)" />
                     )}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={!canSubmit}
-              className={`w-full py-4 rounded-[6px] font-semibold text-sm flex items-center justify-center gap-3 mt-auto ${
-                canSubmit ? "btn-experience-primary" : "btn-experience-disabled"
-              }`}
-            >
-              {showLoading ? (
-                <div className="flex items-center gap-3">
-                  <LoadingSpinner size="sm" />
-                  <span>Generating agents...</span>
-                </div>
-              ) : (
-                <>
-                  <span>Start Simulation</span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
-            </button>
+            {/* Action Buttons: Start Simulation + I have data */}
+            <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="submit"
+                disabled={!canSubmit}
+                className={`w-full py-4 rounded-[6px] font-semibold text-sm flex items-center justify-center gap-3 transition-all cursor-pointer ${
+                  canSubmit ? "btn-experience-primary" : "btn-experience-disabled"
+                }`}
+              >
+                {showLoading && !isDataSubmitting ? (
+                  <div className="flex items-center gap-3">
+                    <LoadingSpinner size="sm" />
+                    <span>Generating agents...</span>
+                  </div>
+                ) : (
+                  <>
+                    <span>Start Simulation</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDataDirectClick}
+                disabled={showLoading}
+                className="w-full py-4 px-4 rounded-[6px] font-semibold text-sm flex items-center justify-center gap-2.5 transition-all cursor-pointer border border-(--color-primary)/40 bg-(--color-primary)/10 hover:bg-(--color-primary)/20 text-(--color-text) hover:border-(--color-primary)/60 shadow-xs active:scale-[0.99] disabled:opacity-50"
+                title="Upload research documents directly (PDF, Word, Markdown) to synthesize Empathy Maps without synthetic agents"
+              >
+                {isDataSubmitting ? (
+                  <div className="flex items-center gap-2.5">
+                    <LoadingSpinner size="sm" />
+                    <span>Opening Empathy Mapping...</span>
+                  </div>
+                ) : (
+                  <>
+                    <FileUp className="w-4 h-4 text-(--color-primary)" />
+                    <span>I have data</span>
+                    <span className="text-[11px] font-mono text-(--color-text-muted) px-1.5 py-0.5 rounded bg-(--color-surface) border border-(--color-border) ml-1 hidden lg:inline">
+                      Direct Upload
+                    </span>
+                  </>
+                )}
+              </button>
+            </div>
           </form>
         </div>
+
       </div>
     </div>
   );
