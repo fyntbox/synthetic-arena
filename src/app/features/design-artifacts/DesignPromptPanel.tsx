@@ -68,6 +68,7 @@ export function DesignPromptPanel({ simulationId }: DesignPromptPanelProps) {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
+  const [copiedAllColors, setCopiedAllColors] = useState(false);
   const [activeTab, setActiveTab] = useState<TabKey>("prompt");
 
   useEffect(() => {
@@ -174,6 +175,15 @@ export function DesignPromptPanel({ simulationId }: DesignPromptPanelProps) {
     navigator.clipboard.writeText(hex);
     setCopiedHex(hex);
     setTimeout(() => setCopiedHex(null), 1800);
+  };
+
+  const handleCopyAllColors = () => {
+    const formatted = colorSwatches
+      .map((s) => `${s.name}: ${s.hex} (${s.role})`)
+      .join("\n");
+    navigator.clipboard.writeText(formatted);
+    setCopiedAllColors(true);
+    setTimeout(() => setCopiedAllColors(false), 2000);
   };
 
   const handleExportJSON = () => {
@@ -544,16 +554,36 @@ export function DesignPromptPanel({ simulationId }: DesignPromptPanelProps) {
             {/* 3. Color Palette Tab (With Live Color Swatches) */}
             {activeTab === "colors" && (
               <GlassCard className="p-6 border-(--color-border) bg-(--color-card-bg) shadow-xs space-y-6 animate-fadeIn">
-                <div className="pb-3">
-                  <div className="flex items-center gap-2">
-                    <Palette className="w-4 h-4 text-purple-400" />
-                    <h4 className="text-[14px] font-semibold text-(--color-text)">
-                      Curated Dark Mode Color Palette & Tokens
-                    </h4>
+                <div className="pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <Palette className="w-4 h-4 text-purple-400" />
+                      <h4 className="text-[14px] font-semibold text-(--color-text)">
+                        Curated Dark Mode Color Palette & Tokens
+                      </h4>
+                    </div>
+                    <p className="text-[12px] text-(--color-text-muted) mt-1">
+                      {cleanStr(brief?.global_style?.colors) || "Curated tokens optimized for high contrast, dark-mode readability, and accessible WCAG ratios."}
+                    </p>
                   </div>
-                  <p className="text-[12px] text-(--color-text-muted) mt-1">
-                    {cleanStr(brief?.global_style?.colors) || "Curated tokens optimized for high contrast, dark-mode readability, and accessible WCAG ratios."}
-                  </p>
+                  <button
+                    type="button"
+                    onClick={handleCopyAllColors}
+                    className="self-start sm:self-auto shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-semibold border border-(--color-border) bg-(--color-surface) hover:bg-(--color-surface)/80 text-(--color-text) cursor-pointer transition-colors shadow-2xs"
+                    title="Copy full color palette"
+                  >
+                    {copiedAllColors ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        <span className="text-emerald-400 font-medium">Palette Copied!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5 opacity-70" />
+                        <span>Copy Palette</span>
+                      </>
+                    )}
+                  </button>
                 </div>
 
                 {/* Swatches Grid */}
@@ -561,14 +591,28 @@ export function DesignPromptPanel({ simulationId }: DesignPromptPanelProps) {
                   {colorSwatches.map((swatch, idx) => (
                     <div
                       key={idx}
-                      className="p-4 rounded-xl bg-(--color-surface) border border-(--color-border) flex flex-col justify-between hover:border-(--color-primary)/30 transition-colors shadow-2xs"
+                      className="p-4 rounded-xl bg-(--color-surface) border border-(--color-border) flex flex-col justify-between hover:border-(--color-primary)/30 transition-colors shadow-2xs group/card"
                     >
                       <div>
-                        {/* Live Color Block */}
+                        {/* Live Color Block with 1-click copy */}
                         <div
-                          className={`w-full h-14 rounded-lg ${swatch.bgClass} flex items-center justify-center font-mono text-[11px] font-semibold mb-3 shadow-inner`}
+                          onClick={() => handleCopyHex(swatch.hex)}
+                          title={`Click to copy ${swatch.hex}`}
+                          className={`w-full h-14 rounded-lg ${swatch.bgClass} flex items-center justify-center font-mono text-[11px] font-semibold mb-3 shadow-inner cursor-pointer transition-transform hover:scale-[1.01]`}
                         >
-                          <span className={swatch.textClass}>{swatch.hex}</span>
+                          <span className={`${swatch.textClass} flex items-center gap-1.5`}>
+                            {copiedHex === swatch.hex ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-emerald-500" />
+                                <span>Copied!</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3 h-3 opacity-60 group-hover/card:opacity-100 transition-opacity" />
+                                <span>{swatch.hex}</span>
+                              </>
+                            )}
+                          </span>
                         </div>
                         <h5 className="text-[13px] font-semibold text-(--color-text) mb-1">
                           {swatch.name}
@@ -578,21 +622,26 @@ export function DesignPromptPanel({ simulationId }: DesignPromptPanelProps) {
                         </p>
                       </div>
 
-                      <div className="pt-2 flex items-center justify-between">
+                      <div className="pt-2 flex items-center justify-between border-t border-(--color-border)/40">
                         <code className="text-[11px] font-mono text-(--color-text-secondary)">
                           {swatch.hex}
                         </code>
                         <button
+                          type="button"
                           onClick={() => handleCopyHex(swatch.hex)}
-                          className="text-[11px] font-semibold text-(--color-primary) hover:underline flex items-center gap-1 cursor-pointer"
+                          className="text-[11px] font-semibold text-(--color-primary) hover:underline flex items-center gap-1.5 px-2 py-1 rounded-[4px] hover:bg-(--color-card-bg) transition-colors cursor-pointer"
+                          title={`Copy ${swatch.hex}`}
                         >
                           {copiedHex === swatch.hex ? (
                             <>
-                              <Check className="w-3 h-3 text-emerald-400" />
-                              <span>Copied!</span>
+                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              <span className="text-emerald-400">Copied!</span>
                             </>
                           ) : (
-                            <span>Copy Hex</span>
+                            <>
+                              <Copy className="w-3.5 h-3.5" />
+                              <span>Copy Hex</span>
+                            </>
                           )}
                         </button>
                       </div>
