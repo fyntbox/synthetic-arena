@@ -141,6 +141,17 @@ export function Header({ children, onDirectUpload, isDirectUploading }: HeaderPr
               <Moon className="w-4 h-4 transition-transform duration-300 hover:-rotate-12" />
             )}
           </button>
+
+          {/* User Name */}
+          <span
+            className={`text-xs font-semibold px-2.5 py-1.5 rounded-[6px] border whitespace-nowrap select-none flex items-center ${
+              isDark
+                ? "border-white/10 text-white/85 bg-white/5"
+                : "border-black/10 text-black/85 bg-black/5"
+            }`}
+          >
+            Vigneshwar GG
+          </span>
         </div>
       </header>
 
