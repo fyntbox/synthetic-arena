@@ -9,6 +9,34 @@ export const AI_MODEL_STORAGE = 'sa-user-ai-model';
 export const AI_KEY_COOKIE = 'sa_user_api_key';
 export const AI_MODEL_COOKIE = 'sa_user_ai_model';
 
+export type AIProviderType = 'openrouter' | 'openai' | 'anthropic' | 'gemini' | 'unknown';
+
+/**
+ * Automatically inspects the key prefix to identify the AI provider.
+ * - OpenRouter: sk-or-v1-... or sk-or-...
+ * - OpenAI: sk-proj-... or sk-... (excluding sk-ant- and sk-or-)
+ * - Anthropic: sk-ant-...
+ * - Google Gemini: AIzaSy...
+ */
+export function detectAIProvider(key: string): AIProviderType {
+  const trimmed = key.trim();
+  if (!trimmed) return 'unknown';
+
+  if (trimmed.startsWith('sk-or-v1-') || trimmed.startsWith('sk-or-')) {
+    return 'openrouter';
+  }
+  if (trimmed.startsWith('sk-ant-')) {
+    return 'anthropic';
+  }
+  if (trimmed.startsWith('AIzaSy')) {
+    return 'gemini';
+  }
+  if (trimmed.startsWith('sk-proj-') || (trimmed.startsWith('sk-') && !trimmed.startsWith('sk-ant-') && !trimmed.startsWith('sk-or-'))) {
+    return 'openai';
+  }
+  return 'unknown';
+}
+
 export function getUserAIKey(): string {
   if (typeof window === 'undefined') return '';
   return localStorage.getItem(AI_KEY_STORAGE) || '';

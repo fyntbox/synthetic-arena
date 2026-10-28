@@ -1,9 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createRealitySeed } from '@/app/lib/seeds';
-
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'google/gemma-4-31b-it';
-const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+import { getEffectiveAIConfig } from '@/app/lib/aiConfig';
 
 export async function POST(req: Request) {
   try {
@@ -12,8 +9,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Content is required' }, { status: 400 });
     }
 
-    if (!OPENROUTER_API_KEY) {
-      return NextResponse.json({ error: 'OpenRouter API key not configured' }, { status: 500 });
+    const aiConfig = getEffectiveAIConfig(req);
+    if (!aiConfig.apiKey) {
+      return NextResponse.json({ error: 'AI API key not configured. Please configure your API key in the header.' }, { status: 500 });
     }
 
     const prompt = `
@@ -43,14 +41,14 @@ Text to process:
 ${content}
     `;
 
-    const response = await fetch(OPENROUTER_URL, {
+    const response = await fetch(aiConfig.endpoint, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
+        'Authorization': `Bearer ${aiConfig.apiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: OPENROUTER_MODEL,
+        model: aiConfig.model,
         messages: [{ role: 'user', content: prompt }],
         response_format: { type: 'json_object' }
       }),

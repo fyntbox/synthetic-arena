@@ -68,14 +68,19 @@ export function getEffectiveAIConfig(
   const isCustom = Boolean(hasValidCustomKey && userKey !== defaultKey);
 
   // Auto-detect provider:
-  // OpenAI direct if starts with sk-proj- or explicitly requested 'openai'
-  const isOpenAIDirect = finalKey.startsWith('sk-proj-') || (!finalKey.startsWith('sk-or-') && bodyConfig?.provider === 'openai');
+  // OpenAI direct if starts with sk-proj- or standard sk- (not sk-or- or sk-ant-), or explicitly 'openai'
+  const isOpenAIDirect =
+    finalKey.startsWith('sk-proj-') ||
+    (finalKey.startsWith('sk-') && !finalKey.startsWith('sk-or-') && !finalKey.startsWith('sk-ant-')) ||
+    bodyConfig?.provider === 'openai';
+
   const endpoint = isOpenAIDirect
     ? 'https://api.openai.com/v1/chat/completions'
     : 'https://openrouter.ai/api/v1/chat/completions';
 
   let finalModel = userModel || defaultModel;
-  if (isOpenAIDirect && finalModel.includes('/')) {
+  // If user has an OpenAI direct key, OpenAI does not accept OpenRouter slugs with "/"
+  if (isOpenAIDirect && (finalModel.includes('/') || finalModel === 'openai/gpt-oss-120b')) {
     finalModel = 'gpt-4o-mini';
   }
 
