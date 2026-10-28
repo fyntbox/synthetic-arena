@@ -5,11 +5,11 @@ export interface AIResolvedConfig {
   model: string;
   endpoint: string;
   isCustom: boolean;
-  provider: 'openrouter' | 'openai';
+  provider: 'openrouter';
 }
 
 /**
- * Resolves the effective AI API key and model from:
+ * Resolves the effective OpenRouter API key and model from:
  * 1. Request header: 'x-user-api-key'
  * 2. Request cookie: 'sa_user_api_key'
  * 3. Request body: body.apiKey
@@ -60,35 +60,26 @@ export function getEffectiveAIConfig(
     }
   }
 
-  const defaultKey = process.env.OPENROUTER_API_KEY || '';
+  // Strip enclosing quotes if present (e.g. from pasted env values)
+  if (userKey) {
+    userKey = userKey.replace(/^["']|["']$/g, '').trim();
+  }
+
+  const defaultKey = (process.env.OPENROUTER_API_KEY || '').replace(/^["']|["']$/g, '').trim();
   const defaultModel = process.env.OPENROUTER_MODEL || 'openai/gpt-oss-120b';
 
   const hasValidCustomKey = Boolean(userKey && userKey.length > 5);
   const finalKey = hasValidCustomKey ? (userKey as string) : defaultKey;
   const isCustom = Boolean(hasValidCustomKey && userKey !== defaultKey);
 
-  // Auto-detect provider:
-  // OpenAI direct if starts with sk-proj- or standard sk- (not sk-or- or sk-ant-), or explicitly 'openai'
-  const isOpenAIDirect =
-    finalKey.startsWith('sk-proj-') ||
-    (finalKey.startsWith('sk-') && !finalKey.startsWith('sk-or-') && !finalKey.startsWith('sk-ant-')) ||
-    bodyConfig?.provider === 'openai';
-
-  const endpoint = isOpenAIDirect
-    ? 'https://api.openai.com/v1/chat/completions'
-    : 'https://openrouter.ai/api/v1/chat/completions';
-
-  let finalModel = userModel || defaultModel;
-  // If user has an OpenAI direct key, OpenAI does not accept OpenRouter slugs with "/"
-  if (isOpenAIDirect && (finalModel.includes('/') || finalModel === 'openai/gpt-oss-120b')) {
-    finalModel = 'gpt-4o-mini';
-  }
+  const endpoint = 'https://openrouter.ai/api/v1/chat/completions';
+  const finalModel = userModel || defaultModel;
 
   return {
     apiKey: finalKey,
     model: finalModel,
     endpoint,
     isCustom,
-    provider: isOpenAIDirect ? 'openai' : 'openrouter',
+    provider: 'openrouter',
   };
 }

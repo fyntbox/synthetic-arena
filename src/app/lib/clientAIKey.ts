@@ -1,5 +1,5 @@
 /**
- * Client-side management of user's custom AI API Key and model.
+ * Client-side management of user's custom OpenRouter API Key and model.
  * Synchronizes with both localStorage and document.cookie so that
  * all client and server requests automatically carry the key.
  */
@@ -14,12 +14,12 @@ export type AIProviderType = 'openrouter' | 'openai' | 'anthropic' | 'gemini' | 
 /**
  * Automatically inspects the key prefix to identify the AI provider.
  * - OpenRouter: sk-or-v1-... or sk-or-...
- * - OpenAI: sk-proj-... or sk-... (excluding sk-ant- and sk-or-)
- * - Anthropic: sk-ant-...
- * - Google Gemini: AIzaSy...
+ * - OpenAI (unsupported direct key): sk-proj-... or sk-...
+ * - Anthropic (unsupported direct key): sk-ant-...
+ * - Google Gemini (unsupported direct key): AIzaSy...
  */
 export function detectAIProvider(key: string): AIProviderType {
-  const trimmed = key.trim();
+  const trimmed = key.trim().replace(/^["']|["']$/g, '');
   if (!trimmed) return 'unknown';
 
   if (trimmed.startsWith('sk-or-v1-') || trimmed.startsWith('sk-or-')) {
@@ -49,7 +49,7 @@ export function getUserAIModel(): string {
 
 export function setUserAIKey(key: string, model?: string): void {
   if (typeof window === 'undefined') return;
-  const trimmed = key.trim();
+  const trimmed = key.trim().replace(/^["']|["']$/g, '');
   if (trimmed) {
     localStorage.setItem(AI_KEY_STORAGE, trimmed);
     document.cookie = `${AI_KEY_COOKIE}=${encodeURIComponent(trimmed)}; path=/; max-age=31536000; SameSite=Lax`;
@@ -98,18 +98,22 @@ export function initFetchKeyInterceptor(): void {
 
     const isApiCall =
       (typeof input === 'string' && input.startsWith('/api/')) ||
+      (input instanceof Request && input.url.includes('/api/')) ||
       (input instanceof URL && input.pathname.startsWith('/api/'));
 
-    if (key && isApiCall) {
-      init = init || {};
-      const headers = new Headers(init.headers || {});
+    if (isApiCall && key) {
+      const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : {}));
       if (!headers.has('x-user-api-key')) {
         headers.set('x-user-api-key', key);
       }
       if (model && !headers.has('x-user-ai-model')) {
         headers.set('x-user-ai-model', model);
       }
-      init.headers = headers;
+
+      return originalFetch(input, {
+        ...init,
+        headers,
+      });
     }
 
     return originalFetch(input, init);
