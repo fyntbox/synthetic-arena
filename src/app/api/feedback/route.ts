@@ -13,10 +13,10 @@ export async function POST(req: NextRequest) {
     }
 
     const trimmedFeedback = feedback.trim();
-    const recipient = 'fyntbox@gmail.com';
-    const smtpUser = process.env.SMTP_USER || process.env.GMAIL_USER || '';
-    const smtpPass = process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_PASS || '';
-    const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com';
+    const recipient = (process.env.FEEDBACK_RECIPIENT || 'fyntbox@gmail.com').replace(/^["']|["']$/g, '').trim();
+    const smtpUser = (process.env.SMTP_USER || process.env.GMAIL_USER || '').replace(/^["']|["']$/g, '').trim();
+    const smtpPass = (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_PASS || '').replace(/^["']|["']$/g, '').trim();
+    const smtpHost = (process.env.SMTP_HOST || 'smtp.gmail.com').replace(/^["']|["']$/g, '').trim();
     const smtpPort = Number(process.env.SMTP_PORT) || 465;
 
     let emailSent = false;
@@ -89,3 +89,4 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
