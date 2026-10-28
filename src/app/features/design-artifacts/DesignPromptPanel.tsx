@@ -18,7 +18,10 @@ import {
   ExternalLink,
   Loader2,
   Square,
+  AlertTriangle,
 } from "lucide-react";
+import { PrereqItem } from "../../components/ui/PrereqItem";
+import { sanitizeErrorMessage } from "../../lib/errors";
 
 interface DesignPromptPanelProps {
   simulationId: string;
@@ -59,6 +62,7 @@ function cleanStr(val: unknown): string {
 export function DesignPromptPanel({ simulationId }: DesignPromptPanelProps) {
   const [brief, setBrief] = useState<DesignBrief | null>(null);
   const [record, setRecord] = useState<any>(null);
+  const [hasIA, setHasIA] = useState(false);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,7 +78,19 @@ export function DesignPromptPanel({ simulationId }: DesignPromptPanelProps) {
         return;
       }
       try {
-        const res = await fetch(`/api/design-prompts/${simulationId}`);
+        const [res, flowsRes] = await Promise.all([
+          fetch(`/api/design-prompts/${simulationId}`),
+          fetch(`/api/flows/${simulationId}`),
+        ]);
+
+        if (flowsRes.ok) {
+          const flowsData = await flowsRes.json();
+          const iaExists = Boolean(flowsData && flowsData.iaNodes && flowsData.iaNodes.length > 0);
+          if (isMounted) setHasIA(iaExists);
+        } else {
+          if (isMounted) setHasIA(false);
+        }
+
         if (!res.ok) {
           if (isMounted) {
             setRecord(null);
@@ -106,10 +122,11 @@ export function DesignPromptPanel({ simulationId }: DesignPromptPanelProps) {
           setBrief(null);
         }
       } catch (e: any) {
-        console.warn("Failed to load design prompt:", e);
+        console.warn("Failed to load design prompt or IA:", e);
         if (isMounted) {
           setRecord(null);
           setBrief(null);
+          setHasIA(false);
         }
       } finally {
         if (isMounted) setLoading(false);
@@ -122,6 +139,7 @@ export function DesignPromptPanel({ simulationId }: DesignPromptPanelProps) {
   }, [simulationId]);
 
   const handleGenerate = async () => {
+    if (!hasIA) return;
     try {
       setGenerating(true);
       setError(null);
@@ -138,7 +156,7 @@ export function DesignPromptPanel({ simulationId }: DesignPromptPanelProps) {
       setRecord(data.record);
       setBrief(data.brief);
     } catch (e: any) {
-      setError(e.message || "Failed to generate design prompt");
+      setError(sanitizeErrorMessage(e, "Failed to generate design prompt"));
     } finally {
       setGenerating(false);
     }
@@ -196,35 +214,65 @@ export function DesignPromptPanel({ simulationId }: DesignPromptPanelProps) {
   const hasContent = Boolean(record?.finalPrompt || brief?.final_prompt);
 
   if (!hasContent) {
+    const canGenerate = hasIA;
     return (
-      <div className="flex flex-col items-center justify-center h-full max-w-md mx-auto text-center p-6">
-        <div className="w-16 h-16 bg-(--color-primary)/10 rounded-full flex items-center justify-center mb-6">
-          <Palette className="w-8 h-8 text-(--color-primary)" />
-        </div>
-        <h2 className="text-xl font-semibold text-(--color-text) mb-2">
-          Design System & Prompt Generator
-        </h2>
-        <p className="text-sm text-(--color-text-muted) mb-8">
-          Synthesize strategic UX research, User Flows, and Information Architecture into production design tokens and an AI UI master prompt for Figma AI, Google Stitch, or v0.
-        </p>
-        <button
-          onClick={handleGenerate}
-          disabled={generating}
-          className="bg-(--color-primary) text-(--color-bg) px-6 py-3.5 rounded-lg font-semibold flex items-center gap-2.5 hover:opacity-90 disabled:opacity-60 transition-all cursor-pointer shadow-sm active:scale-95"
+      <div className="flex-1 flex flex-col items-center justify-center p-6 h-full animate-fadeIn">
+        {/* Icon */}
+        <div
+          className={`w-24 h-24 rounded-[6px] flex items-center justify-center mb-6 border transition-colors ${
+            canGenerate
+              ? "bg-(--color-primary)/10 border-(--color-primary)/20"
+              : "bg-red-500/10 border-red-500/20"
+          }`}
         >
-          {generating ? (
-            <>
-              <Loader2 className="w-5 h-5 animate-spin" />
-              <span>Generating Design & Prompt...</span>
-            </>
+          {canGenerate ? (
+            <Palette className="w-12 h-12 text-(--color-primary)/50" />
           ) : (
-            <>
-              <Sparkles className="w-5 h-5" />
-              <span>Generate Design & Prompt</span>
-            </>
+            <AlertTriangle className="w-12 h-12 text-red-400/50" />
           )}
-        </button>
-        {error && <p className="text-red-500 mt-4 text-sm">{error}</p>}
+        </div>
+
+        <h3 className="text-xl font-semibold text-(--color-text) mb-2">
+          {canGenerate ? "Ready to Generate Design & Prompt" : "Prerequisites Missing"}
+        </h3>
+
+        <p className="text-sm text-(--color-text-muted) max-w-md text-center mb-8">
+          {canGenerate
+            ? "Synthesize strategic UX research, User Flows, and Information Architecture into production design tokens and an AI UI master prompt for Figma AI, Google Stitch, or v0."
+            : "To generate design prompts you need: Information Architecture (Structure module). Complete that first."}
+        </p>
+
+        {/* Prereq checklist */}
+        <div className="flex flex-col gap-2 mb-8 w-full max-w-sm">
+          <PrereqItem label="Information Architecture created" met={hasIA} />
+        </div>
+
+        {error && (
+          <p className="text-[13px] text-red-400 mb-4 max-w-md text-center">
+            {sanitizeErrorMessage(error)}
+          </p>
+        )}
+
+        {canGenerate && (
+          <button
+            onClick={handleGenerate}
+            disabled={generating}
+            className={`px-8 py-3 text-sm font-semibold rounded-[6px] flex items-center gap-2 transition-all cursor-pointer ${
+              !generating
+                ? "bg-(--color-primary) text-(--color-bg) hover:opacity-90"
+                : "bg-(--color-surface) text-(--color-text-muted) cursor-not-allowed opacity-50"
+            }`}
+          >
+            {generating ? (
+              <LoadingSpinner size="sm" />
+            ) : (
+              <Sparkles className="w-4 h-4" />
+            )}
+            <span>
+              {generating ? "Generating Design & Prompt..." : "Generate Design & Prompt"}
+            </span>
+          </button>
+        )}
       </div>
     );
   }
@@ -882,7 +930,7 @@ export function DesignPromptPanel({ simulationId }: DesignPromptPanelProps) {
 
         {error && (
           <p className="text-[13px] text-red-400 px-4 py-2.5 rounded-lg bg-red-500/10 border border-red-500/20">
-            {error}
+            {sanitizeErrorMessage(error)}
           </p>
         )}
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../lib/prisma';
 import { getValidUserId } from '../../../lib/auth';
 import { getEffectiveAIConfig, AIResolvedConfig } from '../../../lib/aiConfig';
+import { sanitizeErrorMessage } from '../../../lib/errors';
 
 let currentRequestConfig: AIResolvedConfig | null = null;
 
@@ -168,6 +169,13 @@ export async function POST(request: NextRequest) {
     const strategy = simulation.strategies?.[0] || null;
     const userFlow = simulation.userFlows?.[0] || null;
     const iaNodes = simulation.iaNodes || [];
+
+    if (!iaNodes || iaNodes.length === 0) {
+      return NextResponse.json(
+        { error: 'Prerequisites missing: Information Architecture (Structure) must be generated before Design Prompts can be created.' },
+        { status: 400 }
+      );
+    }
 
     const featureIdea =
       simulation.featureInput && typeof simulation.featureInput === 'object' && 'idea' in simulation.featureInput
@@ -338,7 +346,6 @@ Output strictly valid JSON:
     });
   } catch (error) {
     console.error('[DESIGN_PROMPTS_GENERATE]', error);
-    const errorMessage = error instanceof Error ? error.message : 'Failed to generate design prompt';
-    return NextResponse.json({ error: errorMessage }, { status: 500 });
+    return NextResponse.json({ error: sanitizeErrorMessage(error, 'Failed to generate design prompt') }, { status: 500 });
   }
 }

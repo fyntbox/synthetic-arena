@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../lib/prisma';
 import { getValidUserId } from '../../../lib/auth';
 import { getEffectiveAIConfig, AIResolvedConfig } from '../../../lib/aiConfig';
+import { sanitizeErrorMessage } from '../../../lib/errors';
 
 let currentRequestConfig: AIResolvedConfig | null = null;
 
@@ -107,6 +108,13 @@ export async function POST(request: NextRequest) {
     const strategy = simulation?.strategies?.[0] || null;
     const userFlow = userFlows[0] || null;
     const userFlowSteps = userFlow && Array.isArray(userFlow.steps) ? (userFlow.steps as string[]) : [];
+
+    if (!userFlow || userFlowSteps.length === 0) {
+      return NextResponse.json(
+        { error: 'Prerequisites missing: User Flows must be generated before Information Architecture can be created.' },
+        { status: 400 }
+      );
+    }
 
     const systemPrompt = `You are an expert Chief Information Architect.
 Your task is to analyze the product idea, the UX User Flow, and the product strategy to design a comprehensive, multi-tiered Information Architecture (IA) tree.
@@ -317,7 +325,6 @@ Output strictly valid JSON:
     });
   } catch (error) {
     console.error('[IA_GENERATE]', error);
-    const errorMessage = error instanceof Error ? error.message : 'Failed to generate IA';
-    return NextResponse.json({ error: errorMessage }, { status: 500 });
+    return NextResponse.json({ error: sanitizeErrorMessage(error, 'Failed to generate Information Architecture') }, { status: 500 });
   }
 }

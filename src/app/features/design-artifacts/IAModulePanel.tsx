@@ -7,8 +7,11 @@ import {
   RefreshCw,
   Workflow,
   Compass,
+  AlertTriangle,
 } from "lucide-react";
 import { LoadingSpinner } from "../../components/ui/LoadingSpinner";
+import { PrereqItem } from "../../components/ui/PrereqItem";
+import { sanitizeErrorMessage } from "../../lib/errors";
 import {
   ReactFlow,
   Background,
@@ -115,6 +118,7 @@ function FitViewHandler({ nodes }: { nodes: any[] }) {
 function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [hasFlows, setHasFlows] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
@@ -194,9 +198,19 @@ function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
       if (!res.ok) {
         setNodes([]);
         setEdges([]);
+        setHasFlows(false);
         return;
       }
       const data = await res.json();
+
+      const flowsExist = Boolean(
+        data &&
+        data.userFlow &&
+        data.userFlow.steps &&
+        Array.isArray(data.userFlow.steps) &&
+        data.userFlow.steps.length > 0
+      );
+      setHasFlows(flowsExist);
 
       if (data && data.iaNodes && data.iaNodes.length > 0) {
         layoutGraph(data.iaNodes, data.iaEdges || []);
@@ -208,6 +222,7 @@ function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
       console.warn("Failed to load IA:", err);
       setNodes([]);
       setEdges([]);
+      setHasFlows(false);
     } finally {
       setLoading(false);
     }
@@ -218,6 +233,7 @@ function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
   }, [simulationId]);
 
   const handleGenerate = async () => {
+    if (!hasFlows) return;
     try {
       setGenerating(true);
       setError(null);
@@ -226,17 +242,14 @@ function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ simulationId }),
       });
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(
-          errData.error || "Failed to generate IA (Ensure Flows are generated first)",
-        );
-      }
       const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to generate Information Architecture");
+      }
       layoutGraph(data.nodes, data.edges);
     } catch (err: any) {
       console.error(err);
-      setError(err.message || "Failed to generate IA");
+      setError(sanitizeErrorMessage(err, "Failed to generate Information Architecture"));
     } finally {
       setGenerating(false);
     }
@@ -254,32 +267,65 @@ function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
   }
 
   if (nodes.length === 0) {
+    const canGenerate = hasFlows;
     return (
-      <div className="flex flex-col items-center justify-center h-full max-w-md mx-auto text-center p-6">
-        <div className="w-16 h-16 bg-(--color-primary)/10 rounded-full flex items-center justify-center mb-6">
-          <Workflow className="w-8 h-8 text-(--color-primary)" />
-        </div>
-        <h2 className="text-xl font-semibold text-(--color-text) mb-2">
-          Information Architecture
-        </h2>
-        <p className="text-sm text-(--color-text-muted) mb-8">
-          Synthesizes multi-level navigation modules and embedded user flows from your UX journey.
-          <br />
-          <strong className="text-(--color-text)">Note: Generate User Flows first to ground the architecture.</strong>
-        </p>
-        <button
-          onClick={handleGenerate}
-          disabled={generating}
-          className="bg-(--color-primary) text-(--color-bg) px-6 py-3 rounded-lg font-semibold flex items-center gap-2 hover:opacity-90 disabled:opacity-50 transition-all cursor-pointer"
+      <div className="flex-1 flex flex-col items-center justify-center p-6 h-full animate-fadeIn">
+        {/* Icon */}
+        <div
+          className={`w-24 h-24 rounded-[6px] flex items-center justify-center mb-6 border transition-colors ${
+            canGenerate
+              ? "bg-(--color-primary)/10 border-(--color-primary)/20"
+              : "bg-red-500/10 border-red-500/20"
+          }`}
         >
-          {generating ? (
-            <Loader2 className="w-5 h-5 animate-spin" />
+          {canGenerate ? (
+            <Workflow className="w-12 h-12 text-(--color-primary)/50" />
           ) : (
-            <Sparkles className="w-5 h-5" />
+            <AlertTriangle className="w-12 h-12 text-red-400/50" />
           )}
-          {generating ? "Synthesizing IA..." : "Generate IA Tree"}
-        </button>
-        {error && <p className="text-red-500 mt-4 text-sm">{error}</p>}
+        </div>
+
+        <h3 className="text-xl font-semibold text-(--color-text) mb-2">
+          {canGenerate ? "Ready to Generate Architecture" : "Prerequisites Missing"}
+        </h3>
+
+        <p className="text-sm text-(--color-text-muted) max-w-md text-center mb-8">
+          {canGenerate
+            ? "Synthesizes multi-level navigation modules and embedded user flows from your UX journey."
+            : "To generate Information Architecture you need: User Flows (User Flows module). Complete that first."}
+        </p>
+
+        {/* Prereq checklist */}
+        <div className="flex flex-col gap-2 mb-8 w-full max-w-sm">
+          <PrereqItem label="User Flows generated" met={hasFlows} />
+        </div>
+
+        {error && (
+          <p className="text-[13px] text-red-400 mb-4 max-w-md text-center">
+            {sanitizeErrorMessage(error)}
+          </p>
+        )}
+
+        {canGenerate && (
+          <button
+            onClick={handleGenerate}
+            disabled={generating}
+            className={`px-8 py-3 text-sm font-semibold rounded-[6px] flex items-center gap-2 transition-all cursor-pointer ${
+              !generating
+                ? "bg-(--color-primary) text-(--color-bg) hover:opacity-90"
+                : "bg-(--color-surface) text-(--color-text-muted) cursor-not-allowed opacity-50"
+            }`}
+          >
+            {generating ? (
+              <LoadingSpinner size="sm" />
+            ) : (
+              <Sparkles className="w-4 h-4" />
+            )}
+            <span>
+              {generating ? "Synthesizing IA..." : "Generate IA Tree"}
+            </span>
+          </button>
+        )}
       </div>
     );
   }
@@ -297,6 +343,11 @@ function IAModulePanelInner({ simulationId }: IAModulePanelProps) {
           <p className="text-[13px] text-(--color-text-muted) mt-1">
             Hierarchical navigation modules with nested screens and workflow actions.
           </p>
+          {error && (
+            <p className="text-[13px] text-red-400 mt-2 px-3 py-1.5 rounded-[6px] bg-red-500/10 border border-red-500/20 inline-block">
+              {sanitizeErrorMessage(error)}
+            </p>
+          )}
         </div>
       </div>
       <div className="absolute top-4 right-4 z-10">

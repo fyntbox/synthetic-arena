@@ -8,9 +8,13 @@ import {
   AlertTriangle,
   AlertCircle,
   RefreshCw,
+  Workflow,
+  Compass,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { LoadingSpinner } from "../../components/ui/LoadingSpinner";
+import { PrereqItem } from "../../components/ui/PrereqItem";
+import { sanitizeErrorMessage } from "../../lib/errors";
 import {
   ReactFlow,
   Background,
@@ -343,39 +347,53 @@ function FlowsModulePanelInner({ simulationId }: FlowsModulePanelProps) {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [userFlow, setUserFlow] = useState<any>(null);
+  const [hasStrategy, setHasStrategy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function fetchFlows() {
+  async function loadData() {
     if (!simulationId || simulationId === "undefined" || simulationId === "null") {
       setLoading(false);
       return;
     }
     try {
       setLoading(true);
-      const res = await fetch(`/api/flows/${simulationId}`);
-      if (!res.ok) {
-        setUserFlow(null);
-        return;
-      }
-      const data = await res.json();
-      if (data && data.userFlow) {
-        setUserFlow(data.userFlow);
+      const [flowsRes, strategyRes] = await Promise.all([
+        fetch(`/api/flows/${simulationId}`),
+        fetch(`/api/simulations/${simulationId}/strategy`),
+      ]);
+
+      if (flowsRes.ok) {
+        const data = await flowsRes.json();
+        if (data && data.userFlow) {
+          setUserFlow(data.userFlow);
+        } else {
+          setUserFlow(null);
+        }
       } else {
         setUserFlow(null);
       }
+
+      if (strategyRes.ok) {
+        const sData = await strategyRes.json();
+        setHasStrategy(Boolean(sData && sData.strategy));
+      } else {
+        setHasStrategy(false);
+      }
     } catch (err) {
-      console.warn("Failed to load user flows:", err);
+      console.warn("Failed to load user flows or strategy:", err);
       setUserFlow(null);
+      setHasStrategy(false);
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    fetchFlows();
+    loadData();
   }, [simulationId]);
 
   const handleGenerate = async () => {
+    if (!hasStrategy) return;
     try {
       setGenerating(true);
       setError(null);
@@ -384,12 +402,14 @@ function FlowsModulePanelInner({ simulationId }: FlowsModulePanelProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ simulationId }),
       });
-      if (!res.ok) throw new Error("Failed to generate flows");
       const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to generate flows");
+      }
       setUserFlow(data.userFlow);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      setError("Failed to generate flows");
+      setError(sanitizeErrorMessage(err, "Failed to generate flows"));
     } finally {
       setGenerating(false);
     }
@@ -410,31 +430,67 @@ function FlowsModulePanelInner({ simulationId }: FlowsModulePanelProps) {
       </div>
     );
   }
+
   if (!userFlow) {
+    const canGenerate = hasStrategy;
     return (
-      <div className="flex flex-col items-center justify-center h-full max-w-md mx-auto text-center p-6">
-        <div className="w-16 h-16 bg-(--color-primary)/10 rounded-full flex items-center justify-center mb-6">
-          <Sparkles className="w-8 h-8 text-(--color-primary)" />
-        </div>
-        <h2 className="text-xl font-semibold text-(--color-text) mb-2">
-          User Flow Engine
-        </h2>
-        <p className="text-sm text-(--color-text-muted) mb-8">
-          Generate diagram-based user journeys with logical branching.
-        </p>
-        <button
-          onClick={handleGenerate}
-          disabled={generating}
-          className="bg-(--color-primary) text-(--color-bg) px-6 py-3 rounded-lg font-semibold flex items-center gap-2 hover:opacity-90 disabled:opacity-50 transition-all"
+      <div className="flex-1 flex flex-col items-center justify-center p-6 h-full animate-fadeIn">
+        {/* Icon */}
+        <div
+          className={`w-24 h-24 rounded-[6px] flex items-center justify-center mb-6 border transition-colors ${
+            canGenerate
+              ? "bg-(--color-primary)/10 border-(--color-primary)/20"
+              : "bg-red-500/10 border-red-500/20"
+          }`}
         >
-          {generating ? (
-            <LoadingSpinner size="sm" />
+          {canGenerate ? (
+            <Workflow className="w-12 h-12 text-(--color-primary)/50" />
           ) : (
-            <Sparkles className="w-5 h-5" />
+            <AlertTriangle className="w-12 h-12 text-red-400/50" />
           )}
-          {generating ? "Generating Flows..." : "Generate Flows"}
-        </button>
-        {error && <p className="text-red-500 mt-4 text-sm">{error}</p>}
+        </div>
+
+        <h3 className="text-xl font-semibold text-(--color-text) mb-2">
+          {canGenerate ? "Ready to Generate User Flows" : "Prerequisites Missing"}
+        </h3>
+
+        <p className="text-sm text-(--color-text-muted) max-w-md text-center mb-8">
+          {canGenerate
+            ? "The User Flow Engine generates diagram-based journeys with decision points and fallback paths grounded in your UX Strategy."
+            : "To generate user flows you need: Problem & Strategy (Strategy module). Complete that first."}
+        </p>
+
+        {/* Prereq checklist */}
+        <div className="flex flex-col gap-2 mb-8 w-full max-w-sm">
+          <PrereqItem label="Problem & Strategy generated" met={hasStrategy} />
+        </div>
+
+        {error && (
+          <p className="text-[13px] text-red-400 mb-4 max-w-md text-center">
+            {sanitizeErrorMessage(error)}
+          </p>
+        )}
+
+        {canGenerate && (
+          <button
+            onClick={handleGenerate}
+            disabled={generating}
+            className={`px-8 py-3 text-sm font-semibold rounded-[6px] flex items-center gap-2 transition-all cursor-pointer ${
+              !generating
+                ? "bg-(--color-primary) text-(--color-bg) hover:opacity-90"
+                : "bg-(--color-surface) text-(--color-text-muted) cursor-not-allowed opacity-50"
+            }`}
+          >
+            {generating ? (
+              <LoadingSpinner size="sm" />
+            ) : (
+              <Sparkles className="w-4 h-4" />
+            )}
+            <span>
+              {generating ? "Generating Flows..." : "Generate Flows"}
+            </span>
+          </button>
+        )}
       </div>
     );
   }
@@ -462,6 +518,11 @@ function FlowsModulePanelInner({ simulationId }: FlowsModulePanelProps) {
               <p className="text-[13px] text-(--color-text-muted)">
                 {userFlow.description}
               </p>
+              {error && (
+                <p className="text-[13px] text-red-400 mt-2 px-3 py-1.5 rounded-[6px] bg-red-500/10 border border-red-500/20 inline-block">
+                  {sanitizeErrorMessage(error)}
+                </p>
+              )}
             </div>
           </div>
           <button

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../lib/prisma';
 import { getEffectiveAIConfig, AIResolvedConfig } from '../../../lib/aiConfig';
+import { sanitizeErrorMessage } from '../../../lib/errors';
 
 let currentRequestConfig: AIResolvedConfig | null = null;
 
@@ -289,6 +290,6 @@ Respond ONLY with JSON:
     return NextResponse.json({ strategy });
   } catch (error) {
     console.error('[STRATEGY_GENERATE]', error);
-    return NextResponse.json({ error: 'Failed to generate strategy' }, { status: 500 });
+    return NextResponse.json({ error: sanitizeErrorMessage(error, 'Failed to generate strategy') }, { status: 500 });
   }
 }

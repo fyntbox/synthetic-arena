@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../lib/prisma';
 import { getValidUserId } from '../../../lib/auth';
 import { getEffectiveAIConfig, AIResolvedConfig } from '../../../lib/aiConfig';
+import { sanitizeErrorMessage } from '../../../lib/errors';
 
 let currentRequestConfig: AIResolvedConfig | null = null;
 
@@ -114,6 +115,13 @@ export async function POST(request: NextRequest) {
     const clusters = simulation.clusters || [];
     const strategy = simulation.strategies?.[0] || null;
 
+    if (!strategy) {
+      return NextResponse.json(
+        { error: 'Prerequisites missing: Problem & Strategy must be generated before User Flows can be created.' },
+        { status: 400 }
+      );
+    }
+
     const ctxData = { personas, clusters, strategy };
     const confidence = calculateConfidence(ctxData);
 
@@ -217,7 +225,6 @@ Output strictly valid JSON:
     });
   } catch (error) {
     console.error('[FLOWS_GENERATE]', error);
-    const errorMessage = error instanceof Error ? error.message : 'Failed to generate flows';
-    return NextResponse.json({ error: errorMessage }, { status: 500 });
+    return NextResponse.json({ error: sanitizeErrorMessage(error, 'Failed to generate flows') }, { status: 500 });
   }
 }

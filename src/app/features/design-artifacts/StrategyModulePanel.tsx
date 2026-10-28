@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from "react";
 import { GlassCard } from "../../components/ui/GlassCard";
 import { LoadingSpinner } from "../../components/ui/LoadingSpinner";
+import { PrereqItem } from "../../components/ui/PrereqItem";
+import { sanitizeErrorMessage } from "../../lib/errors";
 import {
   Sparkles,
   AlertTriangle,
@@ -136,11 +138,11 @@ export function StrategyModulePanel({
       if (res.ok) {
         setStrategy(data.strategy);
       } else {
-        setError(data.error || "Failed to generate strategy.");
+        setError(sanitizeErrorMessage(data.error || "Failed to generate strategy."));
       }
     } catch (e) {
       console.error(e);
-      setError("An unexpected error occurred.");
+      setError(sanitizeErrorMessage(e, "An unexpected error occurred."));
     } finally {
       setGenerating(false);
     }
@@ -197,7 +199,7 @@ export function StrategyModulePanel({
 
         {error && (
           <p className="text-[13px] text-red-400 mb-4 max-w-md text-center">
-            {error}
+            {sanitizeErrorMessage(error)}
           </p>
         )}
 
@@ -265,7 +267,7 @@ export function StrategyModulePanel({
 
         {error && (
           <p className="text-[13px] text-red-400 px-3 py-2 rounded-[6px] bg-red-500/10 border border-red-500/20">
-            {error}
+            {sanitizeErrorMessage(error)}
           </p>
         )}
 
@@ -395,19 +397,4 @@ export function StrategyModulePanel({
   );
 }
 
-// ── Prereq item helper ──────────────────────────────────────────────────────
-function PrereqItem({ label, met }: { label: string; met: boolean }) {
-  return (
-    <div
-      className={`flex items-center gap-2 px-4 py-2 rounded-[6px] border text-[13px] font-medium ${
-        met
-          ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
-          : "bg-red-500/10 border-red-500/20 text-red-400"
-      }`}
-    >
-      <CheckCircle2 className="w-3.5 h-3.5" />
-      {label}
-      <span className="ml-auto font-semibold">{met ? "✓" : "✗"}</span>
-    </div>
-  );
-}
+
