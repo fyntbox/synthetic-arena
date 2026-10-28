@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import { Cluster, Persona } from "../../lib/types";
 import { GlassCard } from "../../components/ui/GlassCard";
 import { LoadingSpinner } from "../../components/ui/LoadingSpinner";
+import { sanitizeErrorMessage } from "../../lib/errors";
 import {
   Search,
   Brain,
@@ -33,6 +34,7 @@ export function ClusterModulePanel({
   const [segments, setSegments] = useState<Cluster[]>([]);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [selectedSegmentId, setSelectedSegmentId] = useState<string | null>(
     null,
   );
@@ -66,6 +68,7 @@ export function ClusterModulePanel({
     if (!hasEnoughInterviews) return;
 
     setGenerating(true);
+    setError(null);
     try {
       const res = await fetch(`/api/simulations/${simulationId}/clusters`, {
         method: "POST",
@@ -74,11 +77,11 @@ export function ClusterModulePanel({
       if (res.ok) {
         setSegments(data.clusters || []);
       } else {
-        alert(data.error || "Failed to generate segments.");
+        setError(sanitizeErrorMessage(data.error || "Failed to generate segments."));
       }
-    } catch (e) {
+    } catch (e: any) {
       console.error(e);
-      alert("An unexpected error occurred while generating segments.");
+      setError(sanitizeErrorMessage(e, "An unexpected error occurred while generating segments."));
     } finally {
       setGenerating(false);
     }
@@ -124,6 +127,12 @@ export function ClusterModulePanel({
               {interviewedCount} / 5 Interviews Completed
             </span>
           </div>
+        )}
+
+        {error && (
+          <p className="text-[13px] text-red-400 mb-6 max-w-md text-center">
+            {error}
+          </p>
         )}
 
         {hasEnoughInterviews && (

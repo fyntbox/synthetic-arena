@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../../lib/prisma';
-
-import { getEffectiveAIConfig } from '../../../../lib/aiConfig';
+import { getEffectiveAIConfig, callAIChatCompletion } from '../../../../lib/aiConfig';
+import { sanitizeErrorMessage } from '../../../../lib/errors';
 
 export async function POST(
   request: NextRequest,
@@ -39,46 +39,27 @@ Return ONLY a JSON object with this exact structure:
 }
 Respond with ONLY the JSON object, no other text.`;
 
-    const response = await fetch(aiConfig.endpoint, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${aiConfig.apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: aiConfig.model,
-        messages: [
-          { role: 'system', content: 'You are an expert UX researcher. Always respond with valid JSON only.' },
-          { role: 'user', content: prompt }
-        ],
-        temperature: 0.4,
-      }),
+    const { content } = await callAIChatCompletion(aiConfig, {
+      messages: [{ role: 'user', content: prompt }],
+      system: 'You are an expert UX researcher. Always respond with valid JSON only.',
+      temperature: 0.4,
+      max_tokens: 2500,
     });
 
-    if (!response.ok) {
-      throw new Error(`LLM API error: ${response.status}`);
+    // Clean up JSON response
+    let cleaned = content.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+    const startIndex = cleaned.indexOf('{');
+    const endIndex = cleaned.lastIndexOf('}');
+    if (startIndex !== -1 && endIndex !== -1) {
+      cleaned = cleaned.substring(startIndex, endIndex + 1);
     }
 
-    const data = await response.json();
-    let content = data.choices?.[0]?.message?.content || '';
-    
-    // Clean up JSON response
-    content = content.replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
-    const startIndex = content.indexOf('{');
-    const endIndex = content.lastIndexOf('}');
-    if (startIndex !== -1 && endIndex !== -1) {
-      content = content.substring(startIndex, endIndex + 1);
-    }
-    
-    const empathyMap = JSON.parse(content);
-    
-    // Optional: store it in db on cluster (would require schema change), or just return it. 
-    // Spec doesn't strictly say where it goes if it's cluster-level empathy map, it just says "store result".
-    // I will return it.
-    
+    const empathyMap = JSON.parse(cleaned);
     return NextResponse.json({ empathyMap });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Failed to generate empathy map:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json({
+      error: sanitizeErrorMessage(error, 'Failed to generate empathy map.')
+    }, { status: 500 });
   }
 }

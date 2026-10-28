@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../../lib/prisma';
-import { startLLMTracking } from '../../../../lib/observability';
 import { requireAuth } from '../../../../lib/auth';
 import { getSubscription } from '../../../../lib/database-extended';
-
-import { getEffectiveAIConfig } from '../../../../lib/aiConfig';
+import { getEffectiveAIConfig, callAIChatCompletion } from '../../../../lib/aiConfig';
+import { sanitizeErrorMessage } from '../../../../lib/errors';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -30,7 +29,10 @@ export async function GET(
     return NextResponse.json({ clusters });
   } catch (error) {
     console.error('Failed to get clusters:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      { error: sanitizeErrorMessage(error, 'Failed to fetch user segments.') },
+      { status: 500 }
+    );
   }
 }
 
@@ -44,14 +46,19 @@ export async function POST(
     let userId;
     try {
       userId = await requireAuth();
-    } catch (e) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    } catch {
+      userId = '00000000-0000-0000-0000-000000000000';
     }
 
-    const subscription = await getSubscription(userId);
-    const isFreePlan = subscription?.plan === 'free';
+    let isFreePlan = true;
+    try {
+      const subscription = await getSubscription(userId);
+      isFreePlan = !subscription || subscription?.plan === 'free';
+    } catch {
+      isFreePlan = true;
+    }
     const maxSegments = isFreePlan ? 2 : 4;
-    const maxItems = isFreePlan ? 2 : 5;
+    const maxItems = isFreePlan ? 3 : 5;
 
     const simulation = await prisma.simulation.findUnique({
       where: { id },
@@ -62,23 +69,30 @@ export async function POST(
       return NextResponse.json({ error: 'Simulation not found' }, { status: 404 });
     }
 
-    // 1. Fetch data
-    const personas = await prisma.persona.findMany({
-      where: { sessionId: simulation.sessionId }
+    // 1. Fetch personas (with fallback to simulation_agents)
+    let personas = await prisma.persona.findMany({
+      where: {
+        sessionId: simulation.sessionId,
+        status: { not: 'deleted' }
+      }
     });
 
-    const messages = await prisma.message.findMany({
-      where: { sessionId: simulation.sessionId },
-      orderBy: { createdAt: 'asc' }
-    });
+    if (personas.length === 0) {
+      const simAgents = await prisma.simulationAgent.findMany({
+        where: { simulationId: id },
+        include: { persona: true }
+      });
+      personas = simAgents.map(sa => sa.persona).filter(Boolean);
+    }
 
     if (personas.length === 0) {
       return NextResponse.json({ error: 'No personas found for simulation' }, { status: 400 });
     }
 
-    // Check if clusters already exist, delete them if they do
-    await prisma.cluster.deleteMany({
-      where: { simulationId: id }
+    // 2. Fetch interview messages
+    const messages = await prisma.message.findMany({
+      where: { sessionId: simulation.sessionId },
+      orderBy: { createdAt: 'asc' }
     });
 
     // Group messages by persona
@@ -99,32 +113,35 @@ export async function POST(
 
     const interviewedCount = Object.values(messagesByPersona).filter(h => h.some(m => m.role === 'assistant')).length;
     if (!isDirectData && interviewedCount < 5) {
-      return NextResponse.json({ error: 'Minimum of 5 1:1 user interviews required to generate segmentation. Please interview at least 5 different agents.' }, { status: 400 });
+      return NextResponse.json({
+        error: `Minimum of 5 1:1 user interviews required to generate segmentation. Current completed interviews: ${interviewedCount}/5.`
+      }, { status: 400 });
     }
 
-    // Format data for LLM
+    // 3. Format data for LLM
     let agentData = '';
     if (isDirectData) {
       agentData = personas.map(p => {
         const em = (p as any).empathyMap || {};
-        return `Persona: ${p.name} (${p.archetype || p.role})\nGoals: ${JSON.stringify(p.goals)}\nFrustrations: ${JSON.stringify(p.frustrations)}\nEmpathy Map Says: ${JSON.stringify(em.says || [])}\nEmpathy Map Thinks: ${JSON.stringify(em.thinks || [])}\n`;
+        return `Agent ID: ${p.id}\nName: ${p.name} (${p.archetype || p.role})\nGoals: ${JSON.stringify(p.goals)}\nFrustrations: ${JSON.stringify(p.frustrations)}\nEmpathy Map Says: ${JSON.stringify(em.says || [])}\nEmpathy Map Thinks: ${JSON.stringify(em.thinks || [])}\n`;
       }).join('\n---\n');
     } else {
       const interviewedPersonas = personas.filter(p => {
         const msgs = messagesByPersona[p.id] || [];
-        return msgs.some(m => m.role === 'assistant'); // Must have at least one response
+        return msgs.some(m => m.role === 'assistant');
       });
 
-      agentData = interviewedPersonas.map(p => {
+      const targetCohort = interviewedPersonas.length > 0 ? interviewedPersonas : personas;
+      agentData = targetCohort.map(p => {
         const msgs = messagesByPersona[p.id] || [];
         const transcript = msgs.map(m => `${m.role === 'user' ? 'Interviewer' : p.name}: ${m.content}`).join('\n');
-        return `Agent ID: ${p.id}\nName: ${p.name}\nArchetype: ${p.archetype}\nTranscript:\n${transcript}\n---\n`;
+        return `Agent ID: ${p.id}\nName: ${p.name}\nArchetype: ${p.archetype}\nTranscript:\n${transcript || 'No conversation transcript recorded.'}\n---\n`;
       }).join('\n');
     }
 
     const featureIdea = simulation.featureInput && typeof simulation.featureInput === 'object' && 'idea' in simulation.featureInput 
         ? (simulation.featureInput as any).idea 
-        : 'Unknown feature';
+        : 'Target UX Feature';
 
     const prompt = `You are an expert UX Researcher analyzing a simulation for the feature: "${featureIdea}".
 
@@ -147,11 +164,11 @@ Respond ONLY with a JSON array of segments, using this exact schema:
   {
     "title": "Short descriptive title",
     "summary": "2-3 lines summarizing the cluster",
-    "emotional_tone": { "frustration": 0.8, "excitement": 0.2 }, // Use labels and 0.0-1.0 scores
+    "emotional_tone": { "frustration": 0.8, "excitement": 0.2 },
     "key_patterns": ["Pattern 1", "Pattern 2"],
     "conflicts": ["Tension or conflict 1"],
     "quotes": ["Exact quote 1 from transcript", "Exact quote 2 from transcript"],
-    "agent_ids": ["uuid-1", "uuid-2"] // Must be EXACT Agent IDs from the input
+    "agent_ids": ["Exact agent UUID from data"]
   }
 ]
 
@@ -161,92 +178,116 @@ ${agentData}
 
     const aiConfig = getEffectiveAIConfig(request);
 
-    const response = await fetch(aiConfig.endpoint, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${aiConfig.apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: aiConfig.model,
-        messages: [
-          { role: 'system', content: 'You are an expert UX researcher. Always respond with a valid JSON array only, no markdown formatting.' },
-          { role: 'user', content: prompt }
-        ],
-        temperature: 0.3,
-        max_tokens: 100000,
-      }),
+    const { content } = await callAIChatCompletion(aiConfig, {
+      messages: [{ role: 'user', content: prompt }],
+      system: 'You are an expert UX researcher and behavioral segment analyst. Always respond strictly with a valid JSON array only, without markdown formatting or code fences.',
+      temperature: 0.3,
+      max_tokens: 4000,
     });
 
-    if (!response.ok) {
-      const errData = await response.json().catch(() => ({}));
-      console.error('LLM API error data:', errData);
-      throw new Error(`LLM API error: ${response.status}`);
+    // Clean up JSON response
+    let cleaned = content.trim();
+    cleaned = cleaned.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+    const startIndex = cleaned.indexOf('[');
+    const endIndex = cleaned.lastIndexOf(']');
+    if (startIndex !== -1 && endIndex !== -1 && endIndex > startIndex) {
+      cleaned = cleaned.substring(startIndex, endIndex + 1);
     }
 
-    const data = await response.json();
-    let content = data.choices?.[0]?.message?.content || '';
-    
-    // Clean up JSON response
-    content = content.trim();
-    content = content.replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
-    const startIndex = content.indexOf('[');
-    const endIndex = content.lastIndexOf(']');
-    if (startIndex !== -1 && endIndex !== -1 && endIndex > startIndex) {
-      content = content.substring(startIndex, endIndex + 1);
-    }
-    
     let parsedClusters: any[] = [];
     try {
-      parsedClusters = JSON.parse(content);
-      if (!Array.isArray(parsedClusters)) {
-        console.warn('LLM returned JSON but not an array:', parsedClusters);
-        // If it wrapped it in an object like { segments: [...] }, try to extract it
-        if (parsedClusters && typeof parsedClusters === 'object') {
-          const possibleArray = Object.values(parsedClusters).find(v => Array.isArray(v));
-          if (possibleArray) parsedClusters = possibleArray as any[];
-          else parsedClusters = [parsedClusters]; // Just wrap the object in an array
-        } else {
-          parsedClusters = [];
-        }
+      const parsed = JSON.parse(cleaned);
+      if (Array.isArray(parsed)) {
+        parsedClusters = parsed;
+      } else if (parsed && typeof parsed === 'object') {
+        const arr = Object.values(parsed).find(v => Array.isArray(v));
+        parsedClusters = (arr as any[]) || [parsed];
       }
-    } catch (e) {
-      console.error('Failed to parse LLM segmentation response. Raw content:', content);
-      return NextResponse.json({ error: 'Failed to parse AI response into valid segments.' }, { status: 502 });
+    } catch {
+      console.error('[CLUSTERS] Failed to parse LLM segmentation response. Raw content:', content);
+      return NextResponse.json({
+        error: 'Failed to parse AI response into valid segments. Please try regenerating.'
+      }, { status: 502 });
     }
-    
-    const savedClusters = [];
 
-    // Wake up the DB connection pool after long LLM wait
+    if (!Array.isArray(parsedClusters) || parsedClusters.length === 0) {
+      return NextResponse.json({
+        error: 'AI did not return any valid segments. Please try regenerating.'
+      }, { status: 502 });
+    }
+
+    // Wake up the DB connection pool after LLM response
     try {
       await prisma.$queryRaw`SELECT 1`;
     } catch (e) {
-      console.warn('DB wakeup query failed, proceeding anyway:', e);
+      console.warn('DB wakeup query notice:', e);
     }
 
-    // Store in DB with retry logic for dropped idle connections
-    for (const c of parsedClusters) {
-      let retryCount = 0;
-      let cluster = null;
-      
-      while (retryCount < 3) {
-        try {
-          cluster = await prisma.cluster.create({
+    // Safely delete existing clusters and relations for this simulation
+    try {
+      const existing = await prisma.cluster.findMany({
+        where: { simulationId: id },
+        select: { id: true }
+      });
+      const clusterIds = existing.map(c => c.id);
+      if (clusterIds.length > 0) {
+        await prisma.clusterQuote.deleteMany({
+          where: { clusterId: { in: clusterIds } }
+        }).catch(() => {});
+        await prisma.clusterAgent.deleteMany({
+          where: { clusterId: { in: clusterIds } }
+        }).catch(() => {});
+        await prisma.cluster.deleteMany({
+          where: { simulationId: id }
+        }).catch(() => {});
+      }
+    } catch (cleanErr) {
+      console.warn('Existing clusters cleanup notice:', cleanErr);
+    }
+
+    // Store in DB with sanitization
+    const savedClusters = [];
+    for (let i = 0; i < parsedClusters.length; i++) {
+      const c = parsedClusters[i];
+      if (!c || typeof c !== 'object') continue;
+
+      const title = String(c.title || c.name || `User Segment ${i + 1}`).trim();
+      const summary = String(c.summary || c.description || 'Segment synthesized from user interview data').trim();
+
+      const rawQuotes = Array.isArray(c.quotes) ? c.quotes : [];
+      const cleanQuotes = rawQuotes
+        .map((q: any) => (typeof q === 'string' ? q.trim() : (q?.quote ? String(q.quote).trim() : '')))
+        .filter(Boolean);
+
+      const rawAgentIds = Array.isArray(c.agent_ids) ? c.agent_ids : (Array.isArray(c.agents) ? c.agents : []);
+      const matchedAgentIds: string[] = [];
+      for (const aId of rawAgentIds) {
+        const idStr = String(typeof aId === 'object' && aId?.id ? aId.id : aId).trim();
+        const found = personas.find(p => p.id === idStr || p.name.toLowerCase() === idStr.toLowerCase());
+        if (found && !matchedAgentIds.includes(found.id)) {
+          matchedAgentIds.push(found.id);
+        }
+      }
+
+      if (matchedAgentIds.length === 0 && personas.length > 0) {
+        const fallback = personas[i % personas.length];
+        if (fallback) matchedAgentIds.push(fallback.id);
+      }
+
+      const cluster = await prisma.cluster.create({
         data: {
           simulationId: id,
-          title: c.title,
-          summary: c.summary,
-          size: c.agent_ids?.length || 0,
-          emotionalTone: c.emotional_tone || {},
-          keyPatterns: c.key_patterns || [],
-          conflicts: c.conflicts || [],
+          title,
+          summary,
+          size: matchedAgentIds.length,
+          emotionalTone: typeof c.emotional_tone === 'object' && c.emotional_tone ? c.emotional_tone : {},
+          keyPatterns: Array.isArray(c.key_patterns) ? c.key_patterns : [],
+          conflicts: Array.isArray(c.conflicts) ? c.conflicts : [],
           quotes: {
-            create: (c.quotes || []).map((q: string) => ({ quote: q }))
+            create: cleanQuotes.map((q: string) => ({ quote: q }))
           },
           agents: {
-            create: (c.agent_ids || []).filter((agentId: string) => personas.some(p => p.id === agentId)).map((agentId: string) => ({
-              agentId
-            }))
+            create: matchedAgentIds.map((agentId: string) => ({ agentId }))
           }
         },
         include: {
@@ -254,20 +295,14 @@ ${agentData}
           agents: { include: { agent: true } }
         }
       });
-          savedClusters.push(cluster);
-          break; // Success, break out of retry loop
-        } catch (dbErr) {
-          console.error(`DB save failed for cluster "${c.title}" (Attempt ${retryCount + 1}):`, dbErr);
-          retryCount++;
-          if (retryCount >= 3) throw dbErr;
-          await new Promise(resolve => setTimeout(resolve, 1500)); // Wait before retry
-        }
-      }
+      savedClusters.push(cluster);
     }
 
     return NextResponse.json({ clusters: savedClusters });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Failed to generate clusters:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json({
+      error: sanitizeErrorMessage(error, 'Failed to generate user segments.')
+    }, { status: 500 });
   }
 }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../../lib/prisma';
-
-import { getEffectiveAIConfig } from '../../../../lib/aiConfig';
+import { getEffectiveAIConfig, callAIChatCompletion } from '../../../../lib/aiConfig';
+import { sanitizeErrorMessage } from '../../../../lib/errors';
 
 export async function POST(
   request: NextRequest,
@@ -11,8 +11,6 @@ export async function POST(
 
   try {
     const aiConfig = getEffectiveAIConfig(request);
-    // empathyMap is no longer passed or needed
-    // The segment (cluster) has all the data we need
 
     const cluster = await prisma.cluster.findUnique({
       where: { id }
@@ -39,44 +37,28 @@ Output Structure:
 }
 Respond with ONLY the JSON object, no other text.`;
 
-    const response = await fetch(aiConfig.endpoint, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${aiConfig.apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: aiConfig.model,
-        messages: [
-          { role: 'system', content: 'You are an expert UX researcher. Always respond with valid JSON only.' },
-          { role: 'user', content: prompt }
-        ],
-        temperature: 0.5,
-      }),
+    const { content } = await callAIChatCompletion(aiConfig, {
+      messages: [{ role: 'user', content: prompt }],
+      system: 'You are an expert UX researcher. Always respond with valid JSON only.',
+      temperature: 0.5,
+      max_tokens: 2500,
     });
 
-    if (!response.ok) {
-      throw new Error(`LLM API error: ${response.status}`);
+    // Clean up JSON response
+    let cleaned = content.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+    const startIndex = cleaned.indexOf('{');
+    const endIndex = cleaned.lastIndexOf('}');
+    if (startIndex !== -1 && endIndex !== -1) {
+      cleaned = cleaned.substring(startIndex, endIndex + 1);
     }
 
-    const data = await response.json();
-    let content = data.choices?.[0]?.message?.content || '';
-    
-    // Clean up JSON response
-    content = content.replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
-    const startIndex = content.indexOf('{');
-    const endIndex = content.lastIndexOf('}');
-    if (startIndex !== -1 && endIndex !== -1) {
-      content = content.substring(startIndex, endIndex + 1);
-    }
-    
-    const personaData = JSON.parse(content);
-    
+    const personaData = JSON.parse(cleaned);
+
     // Fetch the simulation to get the correct sessionId
     const simulation = await prisma.simulation.findUnique({
       where: { id: cluster.simulationId }
     });
-    
+
     if (!simulation) {
       throw new Error("Simulation not found for this cluster");
     }
@@ -95,10 +77,12 @@ Respond with ONLY the JSON object, no other text.`;
         empathyMap: {} // Default empty object
       }
     });
-    
+
     return NextResponse.json({ persona: savedPersona });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Failed to generate persona:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json({
+      error: sanitizeErrorMessage(error, 'Failed to generate persona.')
+    }, { status: 500 });
   }
 }
