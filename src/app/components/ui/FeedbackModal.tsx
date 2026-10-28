@@ -186,7 +186,7 @@ export function FeedbackModal({ isOpen, onClose, isDark = true }: FeedbackModalP
           {/* Modal Footer Actions */}
           <div className="flex items-center justify-between px-6 py-4 border-t border-(--color-border) bg-(--color-surface)/30">
             <span className="text-[11px] text-(--color-text-muted)">
-              Sent to: <span className="font-mono text-(--color-text-secondary)">fyntbox@gmail.com</span>
+              Sent to: <span className="font-mono text-(--color-text-secondary)">vigneshgg13041998@gmail.com</span>
             </span>
             <div className="flex items-center gap-2.5">
               <button
