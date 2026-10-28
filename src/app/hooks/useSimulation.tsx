@@ -199,7 +199,7 @@ function simulationReducer(state: AppState, action: Action): AppState {
 interface SimulationContextType extends AppState {
  // Actions
  createSimulation: (featureInput: FeatureInput) => Promise<void>;
- createDataDirectSimulation: (idea?: string) => Promise<void>;
+ createDataDirectSimulation: (idea?: string | { idea?: string } | any) => Promise<void>;
  loadSimulation: (simulation: Simulation) => void;
  deleteSimulation: (id: string) => void;
  selectPersona: (personaId: string | null) => void;
@@ -458,12 +458,23 @@ export function SimulationProvider({ children }: { children: ReactNode }) {
   * and opens directly into the Empathy Mapping module.
   */
  const createDataDirectSimulation = useCallback(
-  async (customIdea?: string) => {
+  async (customIdea?: string | { idea?: string } | any) => {
    dispatch({ type: "SET_LOADING", payload: true });
    dispatch({ type: "SET_ERROR", payload: null });
 
    const sessionId = uuidv4();
-   const promptIdea = customIdea?.trim() || "User Uploaded Research Study";
+   let promptIdea = "User Uploaded Research Study";
+   if (typeof customIdea === "string" && customIdea.trim()) {
+    promptIdea = customIdea.trim();
+   } else if (
+    customIdea &&
+    typeof customIdea === "object" &&
+    "idea" in customIdea &&
+    typeof customIdea.idea === "string" &&
+    customIdea.idea.trim()
+   ) {
+    promptIdea = customIdea.idea.trim();
+   }
    const featureInput: FeatureInput = {
     idea: promptIdea,
     targetAudience: "Uploaded Research Cohort",

@@ -282,8 +282,8 @@ export function FeatureInputForm({
               </div>
             </div>
 
-            {/* Action Buttons: Start Simulation + I have data */}
-            <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* Action Buttons: Start Simulation */}
+            <div className="pt-2 flex flex-col items-center gap-3">
               <button
                 type="submit"
                 disabled={!canSubmit}
@@ -304,28 +304,19 @@ export function FeatureInputForm({
                 )}
               </button>
 
-              <button
-                type="button"
-                onClick={handleDataDirectClick}
-                disabled={showLoading}
-                className="w-full py-4 px-4 rounded-[6px] font-semibold text-sm flex items-center justify-center gap-2.5 transition-all cursor-pointer border border-(--color-primary)/40 bg-(--color-primary)/10 hover:bg-(--color-primary)/20 text-(--color-text) hover:border-(--color-primary)/60 shadow-xs active:scale-[0.99] disabled:opacity-50"
-                title="Upload research documents directly (PDF, Word, Markdown) to synthesize Empathy Maps without synthetic agents"
-              >
-                {isDataSubmitting ? (
-                  <div className="flex items-center gap-2.5">
-                    <LoadingSpinner size="sm" />
-                    <span>Opening Empathy Mapping...</span>
-                  </div>
-                ) : (
-                  <>
-                    <FileUp className="w-4 h-4 text-(--color-primary)" />
-                    <span>I have data</span>
-                    <span className="text-[11px] font-mono text-(--color-text-muted) px-1.5 py-0.5 rounded bg-(--color-surface) border border-(--color-border) ml-1 hidden lg:inline">
-                      Direct Upload
-                    </span>
-                  </>
-                )}
-              </button>
+              {onDataDirectSubmit && (
+                <div className="flex items-center gap-1.5 text-xs text-(--color-text-muted)">
+                  <span>Have research documents to synthesize?</span>
+                  <button
+                    type="button"
+                    onClick={handleDataDirectClick}
+                    disabled={showLoading}
+                    className="font-medium text-(--color-primary) hover:underline cursor-pointer inline-flex items-center gap-1"
+                  >
+                    <span>Direct Upload</span>
+                  </button>
+                </div>
+              )}
             </div>
           </form>
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   KeyRound,
   Eye,
@@ -10,9 +10,10 @@ import {
   Loader2,
   X,
   Sparkles,
-  RotateCcw,
   ShieldCheck,
   Cpu,
+  ChevronDown,
+  Check,
 } from "lucide-react";
 import {
   getUserAIKey,
@@ -36,12 +37,13 @@ const MODEL_PRESETS = [
   { label: "Custom Model String...", value: "custom" },
 ];
 
-export function AIKeyModal({ isOpen, onClose, isDark = true }: AIKeyModalProps) {
+export function AIKeyModal({ isOpen, onClose }: AIKeyModalProps) {
   const [apiKey, setApiKey] = useState("");
   const [model, setModel] = useState("openai/gpt-oss-120b");
   const [customModel, setCustomModel] = useState("");
   const [showKey, setShowKey] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [testResult, setTestResult] = useState<{
     valid?: boolean;
     provider?: string;
@@ -50,6 +52,8 @@ export function AIKeyModal({ isOpen, onClose, isDark = true }: AIKeyModalProps) 
     error?: string;
   } | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
+
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -71,8 +75,37 @@ export function AIKeyModal({ isOpen, onClose, isDark = true }: AIKeyModalProps) 
       }
       setTestResult(null);
       setSavedSuccess(false);
+      setIsDropdownOpen(false);
     }
   }, [isOpen]);
+
+  // Close dropdown on click outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    }
+    if (isDropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+      return () => document.removeEventListener("mousedown", handleClickOutside);
+    }
+  }, [isDropdownOpen]);
+
+  // Handle escape key
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape" && isOpen) {
+        if (isDropdownOpen) {
+          setIsDropdownOpen(false);
+        } else {
+          onClose();
+        }
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, isDropdownOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -152,29 +185,23 @@ export function AIKeyModal({ isOpen, onClose, isDark = true }: AIKeyModalProps) 
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-black/70 backdrop-blur-xs transition-opacity animate-fadeIn"
         onClick={onClose}
       />
 
       {/* Modal Dialog */}
-      <div
-        className={`relative w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden transition-all duration-200 z-10 ${
-          isDark
-            ? "bg-[#111318] border-white/10 text-white"
-            : "bg-white border-black/10 text-black"
-        }`}
-      >
+      <div className="relative w-full max-w-lg rounded-[8px] border border-(--color-border) bg-(--color-card-bg) text-(--color-text) shadow-2xl transition-all duration-200 z-10 font-sans overflow-visible">
         {/* Top Header */}
-        <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-(--color-border)">
+        <div className="flex items-center justify-between px-6 pt-5 pb-4 border-b border-(--color-border) rounded-t-[8px]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
-              <KeyRound className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-[6px] bg-(--color-primary)/10 border border-(--color-primary)/20 flex items-center justify-center text-(--color-primary) shrink-0">
+              <KeyRound className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-semibold leading-tight flex items-center gap-2">
+              <h3 className="text-sm font-semibold leading-tight flex items-center gap-2 text-(--color-text)">
                 Custom AI API Key
                 {currentSavedKey && (
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-[4px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 font-semibold">
                     ACTIVE
                   </span>
                 )}
@@ -186,7 +213,7 @@ export function AIKeyModal({ isOpen, onClose, isDark = true }: AIKeyModalProps) 
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-(--color-text-muted) hover:text-(--color-text) hover:bg-white/5 transition-colors cursor-pointer"
+            className="p-1.5 rounded-[6px] text-(--color-text-muted) hover:text-(--color-text) hover:bg-(--color-surface) transition-colors cursor-pointer"
             aria-label="Close dialog"
           >
             <X className="w-4 h-4" />
@@ -194,28 +221,28 @@ export function AIKeyModal({ isOpen, onClose, isDark = true }: AIKeyModalProps) 
         </div>
 
         {/* Content Body */}
-        <div className="p-6 space-y-5">
+        <div className="p-6 space-y-4">
           {/* Active Status Banner */}
           <div
-            className={`p-3.5 rounded-xl border flex items-center justify-between text-xs ${
+            className={`p-3 rounded-[6px] border flex items-center justify-between text-xs ${
               currentSavedKey
-                ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-300"
-                : "bg-white/5 border-white/10 text-(--color-text-secondary)"
+                ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400"
+                : "bg-(--color-surface) border-(--color-border) text-(--color-text-secondary)"
             }`}
           >
             <div className="flex items-center gap-2.5">
               {currentSavedKey ? (
-                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
               ) : (
                 <Cpu className="w-4 h-4 text-(--color-text-muted) shrink-0" />
               )}
               <div>
-                <span className="font-semibold block">
+                <span className="font-semibold block text-(--color-text)">
                   {currentSavedKey
                     ? "Personal API Key is Active"
                     : "Using Server Default Key (.env)"}
                 </span>
-                <span className="text-[11px] opacity-80 font-mono">
+                <span className="text-[11px] opacity-80 font-mono text-(--color-text-muted)">
                   {currentSavedKey
                     ? maskKey(currentSavedKey)
                     : "OpenRouter default (openai/gpt-oss-120b)"}
@@ -226,7 +253,7 @@ export function AIKeyModal({ isOpen, onClose, isDark = true }: AIKeyModalProps) 
               <button
                 type="button"
                 onClick={handleResetToDefault}
-                className="text-[11px] font-semibold text-rose-400 hover:text-rose-300 underline cursor-pointer"
+                className="text-[11px] font-semibold text-rose-500 hover:text-rose-400 underline cursor-pointer"
               >
                 Clear / Reset
               </button>
@@ -250,14 +277,14 @@ export function AIKeyModal({ isOpen, onClose, isDark = true }: AIKeyModalProps) 
                   setTestResult(null);
                 }}
                 placeholder="sk-or-v1-... or sk-..."
-                className="w-full bg-(--color-card-bg) border border-(--color-border) rounded-xl px-3.5 py-2.5 text-xs text-(--color-text) placeholder:text-(--color-text-muted) focus:outline-hidden focus:border-indigo-500 font-mono pr-20"
+                className="w-full bg-(--color-surface) border border-(--color-border) rounded-[6px] px-3.5 py-2.5 text-xs text-(--color-text) placeholder:text-(--color-text-muted) focus:outline-none focus:border-(--color-primary) font-mono pr-20 transition-colors"
               />
               <div className="absolute right-2 flex items-center gap-1">
                 {apiKey && (
                   <button
                     type="button"
                     onClick={() => setApiKey("")}
-                    className="p-1 rounded text-(--color-text-muted) hover:text-(--color-text) text-[11px]"
+                    className="px-1.5 py-0.5 rounded-[4px] text-(--color-text-muted) hover:text-(--color-text) hover:bg-(--color-surface) text-[11px] transition-colors cursor-pointer"
                     title="Clear input"
                   >
                     Clear
@@ -266,7 +293,7 @@ export function AIKeyModal({ isOpen, onClose, isDark = true }: AIKeyModalProps) 
                 <button
                   type="button"
                   onClick={() => setShowKey(!showKey)}
-                  className="p-1 text-(--color-text-muted) hover:text-(--color-text) rounded cursor-pointer"
+                  className="p-1 text-(--color-text-muted) hover:text-(--color-text) hover:bg-(--color-surface) rounded-[4px] cursor-pointer transition-colors"
                   title={showKey ? "Hide key" : "Show key"}
                 >
                   {showKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -278,33 +305,90 @@ export function AIKeyModal({ isOpen, onClose, isDark = true }: AIKeyModalProps) 
             </p>
           </div>
 
-          {/* Model Selector */}
-          <div className="space-y-1.5">
+          {/* Model Selector — Custom Dropdown */}
+          <div className="space-y-1.5" ref={dropdownRef}>
             <label className="text-xs font-semibold text-(--color-text) flex items-center justify-between">
-              <span>Model Selection (Optional)</span>
+              <span>Model Selection</span>
               <span className="text-[10px] text-(--color-text-muted) font-normal">
                 Default: openai/gpt-oss-120b
               </span>
             </label>
-            <select
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              className="w-full bg-(--color-card-bg) border border-(--color-border) rounded-xl px-3.5 py-2.5 text-xs text-(--color-text) focus:outline-hidden focus:border-indigo-500 cursor-pointer"
-            >
-              {MODEL_PRESETS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
 
+            {/* Custom Dropdown Trigger */}
+            <div className={`relative ${isDropdownOpen ? "z-40" : "z-10"}`}>
+              <button
+                type="button"
+                onClick={() => setIsDropdownOpen((prev) => !prev)}
+                className={`w-full bg-(--color-surface) border rounded-[6px] px-3.5 py-2.5 text-xs text-(--color-text) flex items-center justify-between transition-colors cursor-pointer ${
+                  isDropdownOpen
+                    ? "border-(--color-primary)"
+                    : "border-(--color-border) hover:border-(--color-primary)/50"
+                }`}
+                aria-haspopup="listbox"
+                aria-expanded={isDropdownOpen}
+              >
+                <div className="flex items-center gap-2 truncate">
+                  <Cpu className="w-3.5 h-3.5 text-(--color-text-muted) shrink-0" />
+                  <span className="font-medium truncate">
+                    {MODEL_PRESETS.find((p) => p.value === model)?.label || (model === "custom" ? "Custom Model String..." : model)}
+                  </span>
+                </div>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 text-(--color-text-muted) shrink-0 transition-transform duration-200 ${
+                    isDropdownOpen ? "rotate-180 text-(--color-primary)" : ""
+                  }`}
+                />
+              </button>
+
+              {/* Custom Dropdown Popover */}
+              {isDropdownOpen && (
+                <div
+                  role="listbox"
+                  className="absolute left-0 right-0 top-full mt-1.5 bg-(--color-card-bg) border border-(--color-border) rounded-[6px] shadow-2xl py-1 z-50 max-h-64 overflow-y-auto scrollbar-thin animate-fadeIn"
+                >
+                  {MODEL_PRESETS.map((p) => {
+                    const isSelected = model === p.value;
+                    return (
+                      <button
+                        key={p.value}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onClick={() => {
+                          setModel(p.value);
+                          setIsDropdownOpen(false);
+                        }}
+                        className={`w-full px-3.5 py-2 text-left text-xs transition-colors cursor-pointer flex items-center justify-between ${
+                          isSelected
+                            ? "bg-(--color-primary)/10 text-(--color-primary) font-semibold"
+                            : "text-(--color-text) hover:bg-(--color-surface)"
+                        }`}
+                      >
+                        <div className="min-w-0 pr-2">
+                          <span className="block truncate">{p.label}</span>
+                          <span className="text-[10px] text-(--color-text-muted) block font-normal font-mono truncate">
+                            {p.value === "custom" ? "Specify your own provider/model slug" : p.value}
+                          </span>
+                        </div>
+                        {isSelected && (
+                          <Check className="w-3.5 h-3.5 text-(--color-primary) shrink-0" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Custom Model Input if custom selected */}
             {model === "custom" && (
               <input
                 type="text"
                 value={customModel}
                 onChange={(e) => setCustomModel(e.target.value)}
-                placeholder="e.g. meta-llama/llama-3.1-405b-instruct"
-                className="w-full mt-2 bg-(--color-card-bg) border border-(--color-border) rounded-xl px-3.5 py-2 text-xs text-(--color-text) placeholder:text-(--color-text-muted) focus:outline-hidden focus:border-indigo-500 font-mono"
+                placeholder="e.g. meta-llama/llama-3.3-70b-instruct or deepseek/deepseek-chat"
+                className="w-full mt-2 bg-(--color-surface) border border-(--color-border) rounded-[6px] px-3.5 py-2 text-xs text-(--color-text) placeholder:text-(--color-text-muted) focus:outline-none focus:border-(--color-primary) font-mono transition-colors"
+                autoFocus
               />
             )}
           </div>
@@ -312,16 +396,16 @@ export function AIKeyModal({ isOpen, onClose, isDark = true }: AIKeyModalProps) 
           {/* Validation Feedback */}
           {testResult && (
             <div
-              className={`p-3 rounded-xl border text-xs flex items-start gap-2.5 animate-fadeIn ${
+              className={`p-3 rounded-[6px] border text-xs flex items-start gap-2.5 ${
                 testResult.valid
-                  ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
-                  : "bg-rose-500/10 border-rose-500/30 text-rose-300"
+                  ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-600 dark:text-emerald-400"
+                  : "bg-rose-500/10 border-rose-500/25 text-rose-600 dark:text-rose-400"
               }`}
             >
               {testResult.valid ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
               ) : (
-                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
               )}
               <div className="leading-tight">
                 <span className="font-semibold block">
@@ -343,25 +427,25 @@ export function AIKeyModal({ isOpen, onClose, isDark = true }: AIKeyModalProps) 
           )}
 
           {savedSuccess && (
-            <div className="p-3 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-indigo-400" />
+            <div className="p-3 rounded-[6px] bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-xs flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
               <span>AI API settings saved successfully! Applying to all generations...</span>
             </div>
           )}
         </div>
 
         {/* Action Buttons Footer */}
-        <div className="px-6 py-4 border-t border-(--color-border) flex items-center justify-between gap-3 bg-(--color-surface)/50">
+        <div className="px-6 py-4 border-t border-(--color-border) flex items-center justify-between gap-3 bg-(--color-surface)/40 rounded-b-[8px]">
           <button
             type="button"
             onClick={handleTestKey}
             disabled={isTesting || (!apiKey.trim() && !currentSavedKey)}
-            className="px-4 py-2 rounded-xl text-xs font-semibold border border-(--color-border) hover:bg-white/5 transition-colors flex items-center gap-1.5 disabled:opacity-40 cursor-pointer text-(--color-text)"
+            className="px-3.5 py-2 rounded-[6px] text-xs font-semibold border border-(--color-border) bg-(--color-surface) hover:bg-(--color-surface)/80 text-(--color-text) transition-colors flex items-center gap-1.5 disabled:opacity-40 cursor-pointer shadow-2xs"
           >
             {isTesting ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
-              <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
             )}
             <span>{isTesting ? "Testing..." : "Test Key"}</span>
           </button>
@@ -370,14 +454,14 @@ export function AIKeyModal({ isOpen, onClose, isDark = true }: AIKeyModalProps) 
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-(--color-text-muted) hover:text-(--color-text) transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-[6px] text-xs font-semibold text-(--color-text-muted) hover:text-(--color-text) hover:bg-(--color-surface) transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleSave}
-              className="px-5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-all shadow-md shadow-indigo-600/20 cursor-pointer flex items-center gap-1.5"
+              className="btn-experience-primary px-4 py-2 rounded-[6px] text-xs font-semibold cursor-pointer flex items-center gap-1.5 shadow-2xs"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>Save & Apply</span>
@@ -388,3 +472,4 @@ export function AIKeyModal({ isOpen, onClose, isDark = true }: AIKeyModalProps) 
     </div>
   );
 }
+

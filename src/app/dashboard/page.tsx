@@ -49,7 +49,10 @@ export default function Home() {
  <SimulationView />
  ) : (
  <main className="min-h-screen bg-mesh pt-16 pb-20">
- <Header />
+ <Header
+  onDirectUpload={() => createDataDirectSimulation()}
+  isDirectUploading={isLoading}
+ />
  {/* Error banner */}
  {error && <ErrorBanner message={error} onDismiss={clearError} />}
 

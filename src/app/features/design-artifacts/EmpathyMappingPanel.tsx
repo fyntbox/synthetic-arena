@@ -259,11 +259,6 @@ export function EmpathyMappingPanel({
         {/* ─── Top Header ─────────────────────────────────────────── */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-2">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-[11px] font-mono text-(--color-primary) uppercase font-semibold px-2 py-0.5 rounded bg-(--color-primary)/10 border border-(--color-primary)/20">
-                {isDirectData ? "Direct Data Synthesis" : "Qualitative Synthesis Engine"}
-              </span>
-            </div>
             <h2 className="text-xl font-semibold text-(--color-text)">
               {isDirectData ? "Document-Grounded Empathy Mapping" : "Population Empathy Mapping"}
             </h2>
@@ -298,7 +293,7 @@ export function EmpathyMappingPanel({
         {/* ─── DOCUMENT UPLOAD MODULE (Shown in Direct Data Mode or optionally) ─── */}
         {(isDirectData || personas.length === 0 || docAnalysis !== null) && (
           <div className="bg-(--color-card-bg) border border-(--color-border) rounded-[8px] p-6 sm:p-8 shadow-xs space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-(--color-border)">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2">
               <div>
                 <h3 className="text-base font-semibold text-(--color-text) flex items-center gap-2">
                   <FileUp className="w-4 h-4 text-(--color-primary)" />
@@ -411,7 +406,7 @@ export function EmpathyMappingPanel({
         {/* ─── AI DOCUMENT ANALYSIS RESULTS CARD ──────────────────────────── */}
         {docAnalysis && (
           <div className="bg-(--color-card-bg) border border-(--color-border) rounded-[8px] p-6 sm:p-8 space-y-6 shadow-xs animate-fadeIn">
-            <div className="pb-3 border-b border-(--color-border) flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <span className="text-[11px] font-mono font-semibold text-emerald-500 uppercase tracking-wider flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5" />
@@ -504,9 +499,9 @@ export function EmpathyMappingPanel({
                 </div>
 
                 {/* Participants List */}
-                <div className="space-y-1.5 pt-2 border-t border-(--color-border)/70">
+                <div className="space-y-1.5 pt-2">
                   <span className="text-[11px] font-semibold text-(--color-text-muted) uppercase">Identified Interviewees:</span>
-                  <div className="space-y-2 max-h-48 overflow-y-auto scrollbar-thin pr-1">
+                  <div className="space-y-2 max-h-80 overflow-y-auto scrollbar-thin pr-1">
                     {docAnalysis.interviewersAndParticipants.participants.map((p, i) => (
                       <div key={i} className="p-2 rounded bg-(--color-card-bg) border border-(--color-border) text-[11px] space-y-0.5">
                         <div className="flex items-center justify-between">
@@ -601,7 +596,7 @@ export function EmpathyMappingPanel({
               return (
                 <div className="bg-(--color-card-bg) border border-(--color-border) rounded-[8px] p-6 sm:p-8 space-y-8 shadow-xs animate-fadeIn">
                   {/* Header with Segment Title & Contributing Participants */}
-                  <div className="pb-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-(--color-border)">
+                  <div className="pb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
                       <span className="text-[11px] font-mono font-medium text-(--color-primary) uppercase tracking-wider">
                         Cohort Map {selectedMapIndex + 1} of {displayMaps.length}
@@ -708,7 +703,7 @@ export function EmpathyMappingPanel({
 
                   {/* ─── USUAL UX FLOW CONTINUATION BUTTON ─────────────────── */}
                   {onNavigateToSegments && (
-                    <div className="pt-6 border-t border-(--color-border) flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
                       <div>
                         <h5 className="text-[13px] font-semibold text-(--color-text)">
                           Ready for downstream UX Architecture?

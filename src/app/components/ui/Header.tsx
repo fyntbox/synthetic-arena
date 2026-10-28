@@ -1,16 +1,18 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Sun, Moon, KeyRound } from "lucide-react";
+import { Sun, Moon, KeyRound, FileUp } from "lucide-react";
 import { useTheme } from "../../hooks/useTheme";
 import { AIKeyModal } from "./AIKeyModal";
 import { getUserAIKey, initFetchKeyInterceptor } from "../../lib/clientAIKey";
 
 interface HeaderProps {
   children?: React.ReactNode;
+  onDirectUpload?: () => void;
+  isDirectUploading?: boolean;
 }
 
-export function Header({ children }: HeaderProps) {
+export function Header({ children, onDirectUpload, isDirectUploading }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
@@ -86,14 +88,29 @@ export function Header({ children }: HeaderProps) {
         {/* If no children (non-sim pages), spacer */}
         {!children && <div className="flex-1" />}
 
-        {/* Right Action Area (AI Key + Theme Toggle) */}
+        {/* Right Action Area (Direct Upload + AI Key + Theme Toggle) */}
         <div className="flex items-center gap-2 shrink-0">
+          {/* Direct Upload Button (when onDirectUpload provided) */}
+          {onDirectUpload && (
+            <button
+              type="button"
+              onClick={onDirectUpload}
+              disabled={isDirectUploading}
+              className="btn-experience-primary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-[6px] cursor-pointer shadow-xs disabled:opacity-50"
+              title="Upload research documents directly (PDF, Word, Markdown) to synthesize Empathy Maps without synthetic agents"
+            >
+              <FileUp className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Direct Upload</span>
+              <span className="sm:hidden">Upload</span>
+            </button>
+          )}
+
           {/* Custom AI API Key Button */}
           <button
             onClick={() => setIsAIModalOpen(true)}
             aria-label="Configure AI API Key"
             title={hasCustomKey ? "Custom AI Key: Active" : "Configure AI API Key"}
-            className={`p-2.5 rounded-[8px] border transition-all duration-200 flex items-center justify-center cursor-pointer relative ${
+            className={`p-2 rounded-[6px] border transition-all duration-200 flex items-center justify-center cursor-pointer relative ${
               hasCustomKey
                 ? "border-emerald-500/50 text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 shadow-xs shadow-emerald-500/20"
                 : isDark
@@ -112,7 +129,7 @@ export function Header({ children }: HeaderProps) {
             onClick={toggleTheme}
             aria-label="Toggle Theme"
             title={`Switch to ${isDark ? "Light" : "Dark"} mode`}
-            className={`p-2.5 rounded-[8px] border transition-all duration-200 flex items-center justify-center cursor-pointer ${
+            className={`p-2 rounded-[6px] border transition-all duration-200 flex items-center justify-center cursor-pointer ${
               isDark
                 ? "border-white/10 text-amber-400 hover:text-amber-300 hover:bg-white/5 bg-white/5"
                 : "border-black/10 text-indigo-600 hover:text-indigo-700 hover:bg-black/5 bg-black/5"

@@ -30,30 +30,72 @@ function extractJSON(text: string): any {
   return JSON.parse(clean);
 }
 
-async function extractTextFromFile(file: File): Promise<string> {
-  const arrayBuffer = await file.arrayBuffer();
-  const buffer = Buffer.from(arrayBuffer);
-  const fileName = file.name.toLowerCase();
+async function parsePdfBuffer(buffer: Buffer): Promise<string> {
+  const pdfModule = require('pdf-parse');
+  if (pdfModule?.PDFParse) {
+    try {
+      const worker = require('pdf-parse/worker');
+      if (typeof worker?.getData === 'function') {
+        pdfModule.PDFParse.setWorker(worker.getData());
+      } else if (typeof worker?.getPath === 'function') {
+        const { pathToFileURL } = require('url');
+        pdfModule.PDFParse.setWorker(pathToFileURL(worker.getPath()).href);
+      }
+    } catch (workerErr) {
+      console.warn('[PDF-PARSE] Worker configuration warning:', workerErr);
+    }
 
-  if (fileName.endsWith('.pdf')) {
-    const pdfParse = require('pdf-parse');
-    const data = await pdfParse(buffer);
+    const parser = new pdfModule.PDFParse({ data: buffer });
+    try {
+      const data = await parser.getText();
+      return data.text || '';
+    } finally {
+      await parser.destroy?.();
+    }
+  } else if (typeof pdfModule === 'function') {
+    const data = await pdfModule(buffer);
     return data.text || '';
+  } else if (typeof pdfModule?.default === 'function') {
+    const data = await pdfModule.default(buffer);
+    return data.text || '';
+  } else if (pdfModule?.default?.PDFParse) {
+    const parser = new pdfModule.default.PDFParse({ data: buffer });
+    try {
+      const data = await parser.getText();
+      return data.text || '';
+    } finally {
+      await parser.destroy?.();
+    }
+  }
+  throw new Error('Unsupported pdf-parse module format');
+}
+
+async function extractTextFromBuffer(buffer: Buffer, fileName: string): Promise<string> {
+  const lowerName = fileName.toLowerCase();
+
+  if (lowerName.endsWith('.pdf')) {
+    return await parsePdfBuffer(buffer);
   }
 
-  if (fileName.endsWith('.docx')) {
+  if (lowerName.endsWith('.docx')) {
     const mammoth = require('mammoth');
     const result = await mammoth.extractRawText({ buffer });
     return result.value || '';
   }
 
-  if (fileName.endsWith('.doc')) {
+  if (lowerName.endsWith('.doc')) {
     // Basic text extraction for older doc formats
     return buffer.toString('utf-8').replace(/[^\x20-\x7E\r\n\t]/g, ' ');
   }
 
   // Markdown, Text, JSON, CSV
   return buffer.toString('utf-8');
+}
+
+async function extractTextFromFile(file: File): Promise<string> {
+  const arrayBuffer = await file.arrayBuffer();
+  const buffer = Buffer.from(arrayBuffer);
+  return await extractTextFromBuffer(buffer, file.name);
 }
 
 export async function POST(request: NextRequest) {
@@ -89,18 +131,7 @@ export async function POST(request: NextRequest) {
           b64 = b64.split('base64,')[1];
         }
         const buffer = Buffer.from(b64, 'base64');
-        const lowerName = fileName.toLowerCase();
-        if (lowerName.endsWith('.pdf')) {
-          const pdfParse = require('pdf-parse');
-          const data = await pdfParse(buffer);
-          extractedText = data.text || '';
-        } else if (lowerName.endsWith('.docx')) {
-          const mammoth = require('mammoth');
-          const result = await mammoth.extractRawText({ buffer });
-          extractedText = result.value || '';
-        } else {
-          extractedText = buffer.toString('utf-8');
-        }
+        extractedText = await extractTextFromBuffer(buffer, fileName);
       }
     }
 

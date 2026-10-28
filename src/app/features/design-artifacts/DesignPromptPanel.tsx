@@ -618,7 +618,7 @@ export function DesignPromptPanel({ simulationId }: DesignPromptPanelProps) {
             {/* 5. Border Radius Tab */}
             {activeTab === "radius" && (
               <GlassCard className="p-6 border-(--color-border) bg-(--color-card-bg) shadow-xs space-y-6 animate-fadeIn">
-                <div className="pb-3 border-b border-(--color-border)">
+                <div className="pb-3">
                   <div className="flex items-center gap-2">
                     <Square className="w-4 h-4 text-indigo-400" />
                     <h4 className="text-[14px] font-semibold text-(--color-text)">
