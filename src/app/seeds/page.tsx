@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { Header } from "../components/ui/Header";
 
 export default function SeedsPage() {
   const [seeds, setSeeds] = useState<any[]>([]);
@@ -77,19 +78,26 @@ export default function SeedsPage() {
   };
 
   if (loading) {
-    return <div className="p-8">Loading Reality Seeds...</div>;
+    return (
+      <div className="min-h-screen pt-20">
+        <Header />
+        <div className="p-8">Loading Reality Seeds...</div>
+      </div>
+    );
   }
 
   return (
-    <div className="max-w-6xl mx-auto p-8 space-y-8">
-      <header>
-        <h1 className="text-3xl font-semibold mb-2 text-white">
-          Reality Seeds Control Center
-        </h1>
-        <p className="text-gray-400">
-          Manage real-world behavioral data injected into simulations.
-        </p>
-      </header>
+    <div className="min-h-screen pt-20 pb-16">
+      <Header />
+      <div className="max-w-6xl mx-auto p-8 space-y-8">
+        <div>
+          <h1 className="text-3xl font-semibold mb-2 text-white">
+            Reality Seeds Control Center
+          </h1>
+          <p className="text-gray-400">
+            Manage real-world behavioral data injected into simulations.
+          </p>
+        </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div className="col-span-1 bg-gray-900 rounded-[6px] p-6 border border-gray-800">
@@ -190,5 +198,6 @@ export default function SeedsPage() {
         </div>
       </div>
     </div>
-  );
+  </div>
+);
 }

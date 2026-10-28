@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Sun, Moon, KeyRound, FileUp } from "lucide-react";
+import { Sun, Moon, KeyRound, FileUp, Send, Check, Loader2 } from "lucide-react";
 import { useTheme } from "../../hooks/useTheme";
 import { AIKeyModal } from "./AIKeyModal";
 import { getUserAIKey, initFetchKeyInterceptor } from "../../lib/clientAIKey";
@@ -17,8 +17,44 @@ export function Header({ children, onDirectUpload, isDirectUploading }: HeaderPr
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
   const [hasCustomKey, setHasCustomKey] = useState(false);
+  const [feedbackText, setFeedbackText] = useState("");
+  const [isSendingFeedback, setIsSendingFeedback] = useState(false);
+  const [feedbackStatus, setFeedbackStatus] = useState<"idle" | "success" | "error">("idle");
 
   const isDark = theme === "dark";
+
+  const handleSendFeedback = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const text = feedbackText.trim();
+    if (!text || isSendingFeedback) return;
+
+    try {
+      setIsSendingFeedback(true);
+      setFeedbackStatus("idle");
+
+      const res = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          feedback: text,
+          pageUrl: typeof window !== "undefined" ? window.location.href : "",
+        }),
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to send feedback");
+      }
+
+      setFeedbackStatus("success");
+      setFeedbackText("");
+      setTimeout(() => setFeedbackStatus("idle"), 3000);
+    } catch {
+      setFeedbackStatus("error");
+      setTimeout(() => setFeedbackStatus("idle"), 3000);
+    } finally {
+      setIsSendingFeedback(false);
+    }
+  };
 
   useEffect(() => {
     initFetchKeyInterceptor();
@@ -142,16 +178,65 @@ export function Header({ children, onDirectUpload, isDirectUploading }: HeaderPr
             )}
           </button>
 
-          {/* User Name */}
-          <span
-            className={`text-xs font-semibold px-2.5 py-1.5 rounded-[6px] border whitespace-nowrap select-none flex items-center ${
+          {/* Feedback Form */}
+          <form
+            onSubmit={handleSendFeedback}
+            className="flex items-center gap-1.5"
+          >
+            <div className="relative flex items-center">
+              <input
+                type="text"
+                value={feedbackText}
+                onChange={(e) => setFeedbackText(e.target.value)}
+                placeholder={feedbackStatus === "success" ? "Sent! Thank you ✓" : "Give feedback..."}
+                disabled={isSendingFeedback}
+                className={`w-28 sm:w-36 md:w-48 px-2.5 py-1.5 text-xs rounded-[6px] border transition-all ${
+                  feedbackStatus === "success"
+                    ? "border-emerald-500/50 text-emerald-400 placeholder:text-emerald-400 bg-emerald-500/10"
+                    : feedbackStatus === "error"
+                    ? "border-rose-500/50 text-rose-400 placeholder:text-rose-400 bg-rose-500/10"
+                    : isDark
+                    ? "border-white/10 text-white placeholder:text-white/40 bg-white/5 focus:border-(--color-primary)/50 focus:bg-white/10"
+                    : "border-black/10 text-black placeholder:text-black/40 bg-black/5 focus:border-(--color-primary)/50 focus:bg-black/10"
+                } focus:outline-none`}
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={isSendingFeedback || !feedbackText.trim()}
+              title="Send feedback to fyntbox@gmail.com"
+              className={`p-2 rounded-[6px] border transition-all flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                feedbackStatus === "success"
+                  ? "border-emerald-500/50 text-emerald-400 bg-emerald-500/10"
+                  : isDark
+                  ? "border-white/10 text-white/70 hover:text-white hover:bg-white/5 bg-white/5"
+                  : "border-black/10 text-black/70 hover:text-black hover:bg-black/5 bg-black/5"
+              }`}
+            >
+              {isSendingFeedback ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : feedbackStatus === "success" ? (
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+              ) : (
+                <Send className="w-3.5 h-3.5" />
+              )}
+            </button>
+          </form>
+
+          {/* User Name — Click redirects to LinkedIn */}
+          <a
+            href="https://www.linkedin.com/in/vigneshwargg/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`text-xs font-semibold px-2.5 py-1.5 rounded-[6px] border whitespace-nowrap select-none flex items-center transition-all cursor-pointer ${
               isDark
-                ? "border-white/10 text-white/85 bg-white/5"
-                : "border-black/10 text-black/85 bg-black/5"
+                ? "border-white/10 text-white/85 bg-white/5 hover:bg-white/10 hover:text-white hover:border-white/20"
+                : "border-black/10 text-black/85 bg-black/5 hover:bg-black/10 hover:text-black hover:border-black/20"
             }`}
+            title="View Vigneshwar GG on LinkedIn"
           >
             Vigneshwar GG
-          </span>
+          </a>
         </div>
       </header>
 
