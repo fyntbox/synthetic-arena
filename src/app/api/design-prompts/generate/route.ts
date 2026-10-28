@@ -1,47 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '../../../lib/prisma';
 import { getValidUserId } from '../../../lib/auth';
-import { getEffectiveAIConfig, AIResolvedConfig } from '../../../lib/aiConfig';
+import { getEffectiveAIConfig, AIResolvedConfig, callAIChatCompletion } from '../../../lib/aiConfig';
 import { sanitizeErrorMessage } from '../../../lib/errors';
 
 let currentRequestConfig: AIResolvedConfig | null = null;
 
 async function callLLM(prompt: string, systemPrompt: string, reqConfig?: AIResolvedConfig): Promise<string> {
   const aiConfig = reqConfig || currentRequestConfig || getEffectiveAIConfig();
-  const apiKey = aiConfig.apiKey;
-  const model = aiConfig.model;
-  const url = aiConfig.endpoint;
-
-  const headers: Record<string, string> = {
-    'Authorization': `Bearer ${apiKey}`,
-    'Content-Type': 'application/json',
-  };
-  if (aiConfig.provider === 'openrouter') {
-    headers['HTTP-Referer'] = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-    headers['X-Title'] = 'Synex Flow';
-  }
-
-  const response = await fetch(url, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      model,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        { role: 'user', content: prompt },
-      ],
-      temperature: 0.3,
-      max_tokens: 4000,
-    }),
+  const { content } = await callAIChatCompletion(aiConfig, {
+    messages: [{ role: 'user', content: prompt }],
+    system: systemPrompt,
+    temperature: 0.3,
+    max_tokens: 4000,
   });
-
-  if (!response.ok) {
-    throw new Error(`LLM API error: ${response.status}`);
-  }
-
-  const data = await response.json();
-  const raw = data.choices?.[0]?.message?.content || '';
-  return raw.trim().replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+  return content.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
 }
 
 /**

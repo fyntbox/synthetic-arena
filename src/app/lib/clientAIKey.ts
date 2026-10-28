@@ -1,5 +1,6 @@
 /**
- * Client-side management of user's custom OpenRouter API Key and model.
+ * Client-side management of user's custom AI API Key and model.
+ * Supports OpenRouter, OpenAI, Anthropic (Claude), and Google Gemini.
  * Synchronizes with both localStorage and document.cookie so that
  * all client and server requests automatically carry the key.
  */
@@ -14,9 +15,9 @@ export type AIProviderType = 'openrouter' | 'openai' | 'anthropic' | 'gemini' | 
 /**
  * Automatically inspects the key prefix to identify the AI provider.
  * - OpenRouter: sk-or-v1-... or sk-or-...
- * - OpenAI (unsupported direct key): sk-proj-... or sk-...
- * - Anthropic (unsupported direct key): sk-ant-...
- * - Google Gemini (unsupported direct key): AIzaSy...
+ * - Anthropic (Claude): sk-ant-...
+ * - Google Gemini: AIzaSy...
+ * - OpenAI: sk-proj-... or sk-... (excluding sk-ant- and sk-or-)
  */
 export function detectAIProvider(key: string): AIProviderType {
   const trimmed = key.trim().replace(/^["']|["']$/g, '');
@@ -28,7 +29,7 @@ export function detectAIProvider(key: string): AIProviderType {
   if (trimmed.startsWith('sk-ant-')) {
     return 'anthropic';
   }
-  if (trimmed.startsWith('AIzaSy')) {
+  if (trimmed.startsWith('AIza')) {
     return 'gemini';
   }
   if (trimmed.startsWith('sk-proj-') || (trimmed.startsWith('sk-') && !trimmed.startsWith('sk-ant-') && !trimmed.startsWith('sk-or-'))) {
